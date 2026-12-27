@@ -58,6 +58,7 @@ Ana hedefler:
 - **Anlık Genel Sohbet:** Giriş yapmış kullanıcılar arası bilgi paylaşımı, çevrimiçi kullanıcı sayısı, delta-polling (`?after_id=`), 2 sn spam koruması ve yönetici moderasyonu
 - **Yönetici → Kullanıcı Sistem İçi Mesaj:** Yönetici profilinden tek kullanıcıya veya tüm aktif kullanıcılara sistem içi anlık bildirimli mesaj ve okundu takibi
 - **Özel Günler Modülü:** Milli ve dini bayramlarda otomatik kurumsal kutlama/anma mesajları
+- **Mini Bilim İnsanı (İsteğe Bağlı):** Tema menüsünden **Köşede** veya **Serbest** modda açılabilen, kuantum sıçramalı ve eğlenceli deney efektli laboratuvar maskotu
 
 ### Analitik, Raporlama, SEO ve Performans
 

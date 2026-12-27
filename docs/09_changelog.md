@@ -14,6 +14,7 @@ BookLab projesindeki tüm önemli sürüm değişiklikleri [Semantic Versioning]
 - **Laboratuvar Fotoğrafı ve Kullanım Kılavuzu:** `Laboratuvar.resim` ve `Laboratuvar.kullanim_kilavuzu` (`.pdf`, `.docx`, `.txt`, `.md`) desteği (migration `0021`).
 - **Kurumsal PDF ve Excel Motoru (`export_reports.py`):** ReportLab + gömülü `DejaVuSans`/`arialbd` fontlarıyla tam Türkçe karakter destekli kurumsal PDF ve saf Python OpenXML `.xlsx` dışa aktarma.
 - **Özel Günler Modülü (`ozel_gunler.py`):** Milli ve dini bayramlarda otomatik kutlama/anma şeridi (yöneticiler için `?ozel_gun_test=YYYY-MM-DD` önizleme).
+- **Mini Bilim İnsanı Maskotu (`booklab-scientist.js`):** Tema menüsünden isteğe bağlı açılabilen 3 modlu (**Kapalı / Köşede / Serbest**) sürpriz maskot; sayfa geçişinde kuantum portal ışınlanması, mini deney/patlama efektleri ve 24 eğlenceli laboratuvar repliği.
 - **SEO ve Misafir Gizliliği (`views_seo.py`):** `robots.txt`, `sitemap.xml`, Google Search Console doğrulama, Open Graph, Schema.org JSON-LD; misafirlere iç laboratuvarların gizlenip tanıtım ve GitHub iş birliği alanının sunulması.
 - **Yerel Başlatıcı (`baslat.bat`):** Windows'ta `.venv` aktifleştirip sunucuyu tek tıkla başlatma.
 - **Kapsamlı Test Paketi:** 44 adet otomatik birim ve entegrasyon testi.

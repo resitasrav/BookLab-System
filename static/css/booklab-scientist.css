@@ -1,0 +1,319 @@
+/* TURKCE ARAMA: bilim insani maskotu, kosede sabit, serbest mod, deney patlama efekti */
+
+/* Tema menüsü içi 3 modlu kompakt seçici */
+.sci-mode-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.28rem;
+    padding: 0.25rem 0.45rem 0.35rem;
+}
+
+.sci-mode-btn {
+    border: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+    color: var(--bl-ink-secondary);
+    border-radius: 7px;
+    padding: 0.34rem 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+}
+
+.sci-mode-btn:hover {
+    background: var(--bl-hover);
+    color: var(--bl-ink);
+}
+
+.sci-mode-btn.active {
+    background: var(--bl-primary);
+    border-color: var(--bl-primary);
+    color: #ffffff;
+}
+
+/* Ana katman: tıklamaları asla engellemez */
+.sci-stage {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1055;
+    overflow: hidden;
+}
+
+/* Bilim İnsanı Gövdesi */
+.sci-actor {
+    position: fixed;
+    left: 18px;
+    top: 0;
+    width: 64px;
+    height: 76px;
+    pointer-events: auto;
+    cursor: pointer;
+    user-select: none;
+    transform-origin: center bottom;
+    will-change: transform, left, top;
+    transition: left 1.15s cubic-bezier(0.35, 0.05, 0.25, 1),
+                top 1.15s cubic-bezier(0.35, 0.05, 0.25, 1),
+                opacity 0.25s ease;
+    filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.22));
+}
+
+.sci-actor.instant {
+    transition: opacity 0.25s ease !important;
+}
+
+.sci-actor-inner {
+    width: 100%;
+    height: 100%;
+    transform-origin: center bottom;
+    transition: transform 0.22s ease;
+}
+
+.sci-actor.facing-left .sci-actor-inner {
+    transform: scaleX(-1);
+}
+
+/* Nefes alma / sakin bekleme */
+.sci-actor.idle .sci-svg {
+    animation: sciIdle 2.8s ease-in-out infinite;
+}
+
+@keyframes sciIdle {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-2.5px); }
+}
+
+/* Yürüme zıplaması */
+.sci-actor.walking .sci-svg {
+    animation: sciWalk 0.28s ease-in-out infinite;
+}
+
+@keyframes sciWalk {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50%      { transform: translateY(-5px) rotate(3deg); }
+}
+
+/* Deney karıştırma */
+.sci-actor.mixing .sci-flask-group {
+    transform-origin: 48px 46px;
+    animation: sciMix 0.24s ease-in-out infinite;
+}
+
+@keyframes sciMix {
+    0%, 100% { transform: rotate(-10deg) translateY(0); }
+    50%      { transform: rotate(12deg) translateY(-2px); }
+}
+
+/* Patlama sonrası şok hali */
+.sci-actor .sci-hair-shocked,
+.sci-actor .sci-mouth-shocked,
+.sci-actor .sci-sparks {
+    display: none;
+}
+
+.sci-actor.shocked .sci-hair-normal,
+.sci-actor.shocked .sci-mouth-normal {
+    display: none;
+}
+
+.sci-actor.shocked .sci-hair-shocked,
+.sci-actor.shocked .sci-mouth-shocked,
+.sci-actor.shocked .sci-sparks {
+    display: inline;
+}
+
+.sci-actor.shocked .sci-svg {
+    animation: sciShock 0.14s ease-in-out 5;
+}
+
+@keyframes sciShock {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-3px) rotate(-4deg); }
+    75%      { transform: translateX(3px) rotate(4deg); }
+}
+
+/* Portal ışınlanma */
+.sci-actor.warping .sci-svg {
+    animation: sciWarp 0.55s ease-in-out;
+}
+
+@keyframes sciWarp {
+    0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+    50%  { transform: scale(0.15) rotate(220deg); opacity: 0.25; }
+    100% { transform: scale(1) rotate(360deg); opacity: 1; }
+}
+
+/* Sayfa geçişi / yenilemede portaldan çıkış */
+.sci-actor.portal-in .sci-svg {
+    animation: sciPortalIn 0.52s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+
+@keyframes sciPortalIn {
+    0%   { transform: scale(0.12) rotate(-160deg) translateY(12px); opacity: 0; }
+    65%  { transform: scale(1.08) rotate(8deg) translateY(-4px); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg) translateY(0); opacity: 1; }
+}
+
+/* Göz kırpma */
+.sci-eyes {
+    transform-origin: 31px 25px;
+    animation: sciBlink 4.6s infinite;
+}
+
+@keyframes sciBlink {
+    0%, 94%, 100% { transform: scaleY(1); }
+    97%           { transform: scaleY(0.12); }
+}
+
+/* Konuşma balonu (250+ Metalurji / Formül / Periyodik Tablo bilgi kartı) */
+.sci-speech {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    width: max-content;
+    max-width: min(275px, calc(100vw - 32px));
+    background: var(--bl-surface);
+    color: var(--bl-ink);
+    border: 1px solid var(--bl-border-strong);
+    border-left: 3px solid var(--bl-primary);
+    border-radius: 10px;
+    padding: 0.46rem 0.68rem;
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: normal;
+    text-align: left;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.sci-speech.align-left {
+    left: 0;
+    right: auto;
+    transform: translateY(6px);
+}
+
+.sci-speech.align-right {
+    left: auto;
+    right: 0;
+    transform: translateY(6px);
+}
+
+.sci-speech.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.sci-speech.align-left.show,
+.sci-speech.align-right.show {
+    transform: translateY(0);
+}
+
+.sci-speech-cat {
+    display: inline-block;
+    font-size: 0.63rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--bl-primary);
+    background: var(--bl-primary-soft);
+    border-radius: 999px;
+    padding: 0.06rem 0.42rem;
+    margin-bottom: 0.22rem;
+}
+
+.sci-speech-body {
+    display: block;
+    color: var(--bl-ink);
+}
+
+/* Efekt Parçacıkları (Patlama, Köpük, Plazma, İs, Portal) */
+.sci-particle {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    will-change: transform, opacity;
+}
+
+.sci-boom-text {
+    position: fixed;
+    pointer-events: none;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 0.92rem;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.38);
+    transform: translate(-50%, -50%) scale(0.4);
+    animation: sciBoomPop 0.95s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+
+@keyframes sciBoomPop {
+    0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.4) rotate(-8deg); }
+    22%  { opacity: 1; transform: translate(-50%, -85%) scale(1.08) rotate(3deg); }
+    80%  { opacity: 1; transform: translate(-50%, -115%) scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: translate(-50%, -140%) scale(0.85); }
+}
+
+.sci-scorch {
+    position: fixed;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(15, 23, 42, 0.38) 0%, rgba(15, 23, 42, 0.14) 48%, rgba(15, 23, 42, 0) 74%);
+    animation: sciScorchFade 3.4s ease-out forwards;
+}
+
+@keyframes sciScorchFade {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+    10%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    75%  { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+}
+
+.sci-portal-ring {
+    position: fixed;
+    width: 68px;
+    height: 24px;
+    border-radius: 50%;
+    border: 3px solid #38bdf8;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), inset 0 0 12px rgba(168, 85, 247, 0.55);
+    transform: translate(-50%, -50%) scale(0.2);
+    pointer-events: none;
+    animation: sciPortalAnim 0.75s ease-out forwards;
+}
+
+@keyframes sciPortalAnim {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+    35%  { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
+}
+
+/* Patlamanın yanındaki kartın hafif tepkisi (zararsız, kısa titreme) */
+.sci-card-jolt {
+    animation: sciCardJolt 0.24s ease-in-out;
+}
+
+@keyframes sciCardJolt {
+    0%, 100% { transform: translate(0, 0); }
+    25%      { transform: translate(-3px, 1px); }
+    55%      { transform: translate(3px, -1px); }
+    80%      { transform: translate(-1px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sci-card-jolt,
+    .sci-actor.shocked .sci-svg {
+        animation: none !important;
+    }
+}

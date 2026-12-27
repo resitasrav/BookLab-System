@@ -55,6 +55,7 @@
     <link rel="stylesheet" href="{% static 'css/booklab-base.css' %}">
     <link rel="stylesheet" href="{% static 'css/booklab-corporate.css' %}">
     <link rel="stylesheet" href="{% static 'css/booklab-themes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/booklab-scientist.css' %}">
     {% if user.is_authenticated %}
     <link rel="stylesheet" href="{% static 'css/booklab-chat.css' %}">
     {% endif %}
@@ -174,6 +175,14 @@
                                 </span>
                                 <i class="bi bi-check2 theme-check d-none"></i>
                             </button>
+
+                            <hr class="my-2 opacity-25">
+                            <div class="theme-dropdown-label">Mini Bilim İnsanı</div>
+                            <div class="sci-mode-group" role="group" aria-label="Bilim insanı modu">
+                                <button type="button" class="sci-mode-btn active" data-sci-mode="off">Kapalı</button>
+                                <button type="button" class="sci-mode-btn" data-sci-mode="corner">Köşede</button>
+                                <button type="button" class="sci-mode-btn" data-sci-mode="free">Serbest</button>
+                            </div>
                         </div>
                     </li>
 
@@ -395,6 +404,8 @@
     {% endif %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/booklab-scientist-catalog.js' %}"></script>
+    <script src="{% static 'js/booklab-scientist.js' %}"></script>
     {% if user.is_authenticated %}
     <script src="{% static 'js/booklab-chat.js' %}"></script>
     {% endif %}
