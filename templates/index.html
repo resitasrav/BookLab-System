@@ -63,7 +63,8 @@
         </div>
     </section>
 
-    <!-- ANA İÇERİK (SOL: LABORATUVARLAR) + (SAĞ: DUYURULAR & HESAP ÖZETİ) -->
+    <!-- ANA İÇERİK -->
+    {% if user.is_authenticated %}
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -113,7 +114,7 @@
             </div>
         </div>
 
-        <!-- SAĞ KENAR PANELİ -->
+        <!-- SAĞ KENAR PANELİ (GİRİŞ YAPMIŞ KULLANICI) -->
         <div class="col-lg-4">
             {% if duyurular %}
             <!-- KOMPAKT YAN PANEL DUYURU KUTUSU (Üst üste binme yok, geçmiş duyurular her zaman erişilebilir) -->
@@ -186,7 +187,6 @@
             </div>
             {% endif %}
 
-            {% if user.is_authenticated %}
             <div class="sidebar-card card mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.05em;">Hesap Özeti</span>
@@ -230,24 +230,93 @@
                 </div>
             </div>
             {% endif %}
-
-            {% else %}
-            <div class="sidebar-card card">
-                <h5 class="fw-bold fs-6 mb-2">Sisteme Erişim</h5>
-                <p class="text-muted small mb-4">
-                    Randevu oluşturmak ve laboratuvar programını takip etmek için BookLab hesabınızla oturum açın.
-                </p>
-                <div class="d-grid gap-2">
-                    <a href="{% url 'giris' %}" class="btn btn-primary">Giriş Yap</a>
-                    <a href="{% url 'kayit' %}" class="btn btn-outline-primary">Yeni Hesap Oluştur</a>
-                </div>
-                <p class="text-muted small mt-3 pt-3 border-top mb-0">
-                    Kayıt sonrası e-posta doğrulaması ve yönetici onayı tamamlandığında hesabınız aktif edilir.
-                </p>
-            </div>
-            {% endif %}
         </div>
     </div>
+
+    {% else %}
+    <!-- MİSAFİR GÖRÜNÜMÜ: KURUMSAL TANITIM, GİRİŞ ÇAĞRISI VE İŞ BİRLİĞİ (İÇ LAB VERİSİ GÖSTERİLMEZ) -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card h-100 p-4">
+                        <span class="lab-icon-box mb-3"><i class="bi bi-calendar2-check"></i></span>
+                        <h6 class="fw-bold text-dark mb-2">Çakışmasız Randevu</h6>
+                        <p class="text-muted small mb-0" style="line-height: 1.55;">
+                            10 dakikalık hassas zaman dilimleriyle tekli veya toplu cihaz rezervasyonu.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 p-4">
+                        <span class="lab-icon-box mb-3"><i class="bi bi-calendar3"></i></span>
+                        <h6 class="fw-bold text-dark mb-2">Anlık Doluluk Takvimi</h6>
+                        <p class="text-muted small mb-0" style="line-height: 1.55;">
+                            Laboratuvar ve cihaz kullanım programlarını gün, hafta ve ay görünümünde takip edin.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 p-4">
+                        <span class="lab-icon-box mb-3"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+                        <h6 class="fw-bold text-dark mb-2">Kurumsal Raporlama</h6>
+                        <p class="text-muted small mb-0" style="line-height: 1.55;">
+                            PDF ve Excel dışa aktarım, bakım/arıza kaydı ve yönetici onay mekanizması.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- İŞ BİRLİĞİ VE AÇIK KAYNAK KARTI -->
+            <div class="card p-4">
+                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-github fs-5 text-dark"></i>
+                            <h5 class="fw-bold fs-6 text-dark mb-0">Kurumunuz İçin Kurulum &amp; İş Birliği</h5>
+                        </div>
+                        <p class="text-muted small mb-0" style="max-width: 58ch; line-height: 1.55;">
+                            BookLab açık kaynaklı olarak geliştirilmektedir. Kendi üniversitenizde veya laboratuvarınızda kullanmak, katkı sunmak ya da iş birliği yapmak için GitHub sayfasından ulaşabilirsiniz.
+                        </p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                        <a href="https://github.com/resitasrav/BookLab-System" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm px-3">
+                            <i class="bi bi-github me-1"></i> GitHub Deposu
+                        </a>
+                        <a href="https://github.com/resitasrav" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm px-3">
+                            Geliştirici Profili
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="sidebar-card card h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-shield-lock text-primary fs-5"></i>
+                        <h5 class="fw-bold fs-6 mb-0">Üye Girişi Gerekli</h5>
+                    </div>
+                    <p class="text-muted small mb-4" style="line-height: 1.55;">
+                        Laboratuvar listesi, cihaz müsaitlik durumları ve duyurular yalnızca yetkili ve onaylı kullanıcılara açıktır. Devam etmek için hesabınızla giriş yapın.
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'giris' %}" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Giriş Yap
+                        </a>
+                        <a href="{% url 'kayit' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-person-plus me-1"></i> Yeni Hesap Oluştur
+                        </a>
+                    </div>
+                </div>
+                <p class="text-muted small mt-4 pt-3 border-top mb-0">
+                    Kayıt sonrası e-posta doğrulaması ve yönetici onayı tamamlandığında sistem erişiminiz açılır.
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
 
 {% if duyurular %}

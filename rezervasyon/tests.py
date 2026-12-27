@@ -600,3 +600,12 @@ class SeoTestleri(TestCase):
         self.assertIn('property="og:title"', html)
         self.assertIn('application/ld+json', html)
         self.assertIn('content="index, follow"', html)
+
+    def test_misafir_kullanici_ic_laboratuvarlari_gormez_github_gorur(self):
+        Laboratuvar.objects.create(isim="Gizli Dahili Lab")
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode("utf-8")
+        self.assertNotIn("Gizli Dahili Lab", html)
+        self.assertIn("https://github.com/resitasrav/BookLab-System", html)
+        self.assertIn("Üye Girişi Gerekli", html)

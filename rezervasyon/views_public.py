@@ -19,15 +19,6 @@ logger = logging.getLogger(__name__)
 
 # TURKCE ARAMA: ana sayfa, laboratuvar detay, duyuru, ozel gun
 def anasayfa(request):
-    labs = (
-        Laboratuvar.objects
-        .annotate(
-            toplam_cihaz=Count("cihaz", distinct=True),
-            aktif_cihaz=Count("cihaz", filter=Q(cihaz__aktif_mi=True), distinct=True),
-        )
-        .order_by("isim")
-    )
-    duyurular = Duyuru.objects.filter(aktif_mi=True).order_by("-tarih")
     bugun = timezone.localdate()
 
     # Özel gün kontrolü (yöneticiler ?ozel_gun_test=YYYY-MM-DD ile önizleme yapabilir)
@@ -42,14 +33,25 @@ def anasayfa(request):
     ozel_gun = ozel_gun_getir(test_tarih)
 
     context = {
-        "labs": labs,
-        "duyurular": duyurular,
+        "labs": [],
+        "duyurular": [],
         "bugun": bugun,
         "ozel_gun": ozel_gun,
         "ozel_gun_onizleme": bool(test_tarih),
     }
 
+    # Laboratuvarlar, cihaz sayıları ve duyurular yalnızca giriş yapmış kullanıcılara gösterilir.
     if request.user.is_authenticated:
+        context["labs"] = (
+            Laboratuvar.objects
+            .annotate(
+                toplam_cihaz=Count("cihaz", distinct=True),
+                aktif_cihaz=Count("cihaz", filter=Q(cihaz__aktif_mi=True), distinct=True),
+            )
+            .order_by("isim")
+        )
+        context["duyurular"] = Duyuru.objects.filter(aktif_mi=True).order_by("-tarih")
+
         simdi_yerel = timezone.localtime()
         aktif_sorgu = (
             Randevu.objects
