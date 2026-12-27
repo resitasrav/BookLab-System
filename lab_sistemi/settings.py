@@ -262,7 +262,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 JAZZMIN_SETTINGS = {
     "site_title": "BookLab Yönetim",
     "site_header": "BookLab Yönetim Merkezi",
-    "site_brand": "BookLab",
+    "site_brand": "",
     "welcome_sign": "Yönetim Merkezine Hoşgeldiniz",
     "copyright": f"BookLab Rezervasyon Sistemi {datetime.now().year}",
     "search_model": "auth.User",

@@ -1,60 +1,55 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load widget_tweaks %} {% block icerik %}
+{% load static widget_tweaks %}
+
 {% block extra_css %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/pages/sifre_degistir.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/sifre_degistir.css' %}?v=2.0.0">
 {% endblock %}
 
-<div class="container mt-5 mb-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-6 col-md-8">
-            <div class="card security-card">
-                <div class="security-header text-center text-white">
-                    <div class="bg-white rounded-circle d-inline-flex p-3 mb-3 shadow-sm">
-                        <i class="bi bi-shield-lock-fill fs-2 text-primary"></i>
-                    </div>
-                    <h3 class="fw-bold mb-1">Güvenlik Ayarları</h3>
-                    <p class="opacity-75 small mb-0">Hesap güvenliğiniz için güçlü bir şifre belirleyin.</p>
-                </div>
-
-                <div class="card-body p-4 p-lg-5">
-                    <form method="post" class="needs-validation">
-                        {% csrf_token %}
-
-                        {% for field in form %}
-                        <div class="form-group mb-4">
-                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                            
-                            {% render_field field class="form-control form-control-btu" placeholder=field.label %}
-                            
-                            {% if field.help_text %}
-                            <small class="helptext"><i class="bi bi-info-circle me-1"></i>{{ field.help_text }}</small>
-                            {% endif %}
-                            
-                            {% if field.errors %}
-                            <div class="errorlist">{{ field.errors }}</div>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-
-                        <div class="d-grid gap-3 mt-5">
-                            <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm py-3">
-                                <i class="bi bi-check2-circle me-2"></i>Şifreyi Güncelle
-                            </button>
-                            <a href="{% url 'randevularim' %}" class="btn btn-link text-decoration-none text-muted small fw-bold text-center">
-                                Vazgeç ve Profile Dön
-                            </a>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="card-footer bg-light border-0 py-3 text-center">
-                    <small class="text-muted" style="font-size: 0.7rem;">
-                        <i class="bi bi-lock me-1"></i> Şifreniz uçtan uca şifrelenerek korunmaktadır.
-                    </small>
-                </div>
+{% block icerik %}
+<div class="security-page mt-2 mb-5">
+    <div class="card security-card">
+        <header class="security-header text-center text-white">
+            <div class="security-icon" aria-hidden="true">
+                <i class="bi bi-shield-lock-fill"></i>
             </div>
+            <h1>Güvenlik ayarları</h1>
+            <p>Hesabını korumak için şifreni güncelle.</p>
+        </header>
+
+        <div class="card-body">
+            <form method="post" class="security-form">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="security-form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {% render_field field class="form-control form-control-btu" placeholder=field.label %}
+                    {% if field.help_text %}
+                    <small class="helptext"><i class="bi bi-info-circle me-1"></i>{{ field.help_text }}</small>
+                    {% endif %}
+                    {% if field.errors %}
+                    <div class="errorlist">{{ field.errors }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger mb-3">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="security-actions">
+                    <button type="submit" class="btn btn-primary fw-bold">
+                        <i class="bi bi-check2-circle me-2"></i>Şifreyi güncelle
+                    </button>
+                    <a href="{% url 'randevularim' %}" class="btn btn-outline-secondary fw-semibold">
+                        Vazgeç ve profile dön
+                    </a>
+                </div>
+            </form>
         </div>
+
+        <footer class="security-footer">
+            <i class="bi bi-lock me-1"></i>Şifren güvenli biçimde korunur.
+        </footer>
     </div>
 </div>
 {% endblock %}

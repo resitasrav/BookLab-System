@@ -1,85 +1,140 @@
-/* TURKCE ARAMA: sifre_degistir sayfa stili bolum 1 */
-/* BTÜ Temalı Güvenlik Sayfası */
-    :root { --btu-blue: #003366; --btu-accent: #00a8cc; }
+.security-page {
+    width: min(100%, 700px);
+    margin-inline: auto;
+}
 
-    .security-card {
-        border: none;
-        border-radius: 25px;
-        background: #ffffff;
-        box-shadow: 0 15px 40px rgba(0, 51, 102, 0.08);
-        overflow: hidden;
+.security-page .security-card {
+    overflow: hidden;
+    border: 1px solid var(--bl-border);
+    border-radius: 1rem;
+    background: var(--bl-surface);
+    box-shadow: 0 10px 28px rgba(15, 41, 66, 0.08);
+}
+
+.security-page .security-header {
+    padding: 1.2rem 1.5rem 1.1rem;
+    background: linear-gradient(125deg, var(--bl-navy), var(--bl-primary));
+}
+
+.security-page .security-icon {
+    display: grid;
+    width: 2.65rem;
+    height: 2.65rem;
+    margin: 0 auto 0.55rem;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0.8rem;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 1.2rem;
+}
+
+.security-page .security-header h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 750;
+}
+
+.security-page .security-header p {
+    margin: 0.35rem 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.84rem;
+}
+
+.security-page .card-body {
+    padding: 1.35rem 1.5rem !important;
+}
+
+.security-page .security-form {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.security-page .security-form-field label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--bl-ink-secondary);
+    font-size: 0.84rem;
+    font-weight: 650;
+}
+
+.security-page .form-control-btu {
+    min-height: 2.7rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--bl-border-strong);
+    border-radius: 0.6rem;
+    background: var(--bl-surface);
+    color: var(--bl-ink);
+}
+
+.security-page .form-control-btu:focus {
+    border-color: var(--bl-teal);
+    box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.12);
+}
+
+.security-page .helptext {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--bl-ink-muted);
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.security-page .helptext ul {
+    margin: 0.3rem 0 0;
+    padding-left: 1.2rem;
+}
+
+.security-page .errorlist {
+    margin-top: 0.4rem;
+    color: var(--bl-danger);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.security-page .security-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.65rem;
+    margin-top: 0.35rem;
+}
+
+.security-page .security-actions .btn {
+    display: inline-flex;
+    min-height: 2.7rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.65rem;
+    font-size: 0.88rem;
+}
+
+.security-page .security-footer {
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+    color: var(--bl-ink-muted);
+    font-size: 0.74rem;
+    text-align: center;
+}
+
+@media (max-width: 575.98px) {
+    .security-page .security-header {
+        padding: 1rem 0.85rem 0.9rem;
     }
 
-    .security-header {
-        background: linear-gradient(135deg, var(--btu-blue) 0%, #0056b3 100%);
-        padding: 2.5rem 1rem;
+    .security-page .security-header h1 {
+        font-size: 1.1rem;
     }
 
-    /* Form Elemanları Özelleştirmesi */
-    .form-group label {
-        font-weight: 700;
-        color: var(--btu-blue);
-        margin-bottom: 0.5rem;
-        font-size: 0.85rem;
-        text-transform: uppercase;
+    .security-page .security-header p {
+        font-size: 0.78rem;
     }
 
-    .form-control-btu {
-        border-radius: 12px;
-        border: 2px solid #edf2f7;
-        padding: 0.8rem 1rem;
-        transition: all 0.3s ease;
+    .security-page .card-body {
+        padding: 1rem 0.9rem !important;
     }
 
-    .form-control-btu:focus {
-        border-color: var(--btu-accent);
-        box-shadow: 0 0 0 4px rgba(0, 168, 204, 0.1);
-        outline: none;
+    .security-page .security-actions {
+        grid-template-columns: 1fr;
     }
-
-    .helptext {
-        font-size: 0.75rem;
-        color: #718096;
-        display: block;
-        margin-top: 5px;
-        line-height: 1.4;
-    }
-
-    .errorlist {
-        list-style: none;
-        padding: 0;
-        color: #e53e3e;
-        font-size: 0.8rem;
-        font-weight: 600;
-        margin-top: 5px;
-    }
-
-    /* MOBİL RESPONSIVE */
-    @media (max-width: 768px) {
-        .security-card { border-radius: 1.2rem; }
-        .security-header { padding: 1.8rem 1rem; }
-        h3 { font-size: 1.3rem; }
-        p { font-size: 0.85rem; }
-        .form-group label { font-size: 0.8rem; }
-        .form-control-btu { padding: 0.7rem 0.9rem; }
-        .helptext { font-size: 0.7rem; }
-        .btn { font-size: 0.9rem; }
-    }
-
-    @media (max-width: 576px) {
-        .container { padding-left: 8px; padding-right: 8px; }
-        .security-card { border-radius: 1rem; }
-        .security-header { padding: 1.5rem 0.8rem; }
-        h3 { font-size: 1.1rem; margin-bottom: 0.25rem; }
-        p { font-size: 0.8rem; }
-        .card-body { padding: 1rem !important; }
-        .form-group { margin-bottom: 1rem !important; }
-        .form-group label { font-size: 0.75rem; }
-        .form-control-btu { padding: 0.6rem 0.7rem; font-size: 0.85rem; }
-        .helptext { font-size: 0.65rem; }
-        .errorlist { font-size: 0.75rem; }
-        .btn-lg { padding: 0.7rem !important; font-size: 0.85rem; }
-        .btn-link { font-size: 0.75rem !important; }
-        .card-footer { padding: 0.7rem !important; }
-        .card-footer small { font-size: 0.65rem; }
-    }
+}
