@@ -202,6 +202,26 @@ body {
     box-shadow: var(--bl-shadow) !important;
 }
 
+.dropdown-menu .dropdown-item {
+    color: var(--bl-ink-secondary);
+}
+
+.dropdown-menu .dropdown-item:hover,
+.dropdown-menu .dropdown-item:focus {
+    color: var(--bl-ink) !important;
+    background-color: var(--bl-hover) !important;
+}
+
+.dropdown-menu .dropdown-item.active,
+.dropdown-menu .dropdown-item:active {
+    color: #fff !important;
+    background-color: var(--bl-primary) !important;
+}
+
+.dropdown-menu .dropdown-divider {
+    border-top-color: var(--bl-border);
+}
+
 .lab-header-box {
     border-left: 4px solid var(--bl-primary) !important;
 }
