@@ -2,15 +2,19 @@
 {% load static %}
 {% block title %}Kayıt Ol — BookLab{% endblock %}
 {% block extra_css %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/pages/auth-modern.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/auth-modern.css' %}?v=2.3.0">
 {% endblock %}
 
 {% block icerik %}
 <div class="auth-shell">
     <div class="card auth-card auth-card-md">
         <div class="auth-header">
-            <div class="auth-header-brand p-0 overflow-hidden">
-                <img src="{% static 'img/booklab-logo.svg' %}?v=2.0.1" alt="BookLab" width="44" height="44" style="width:44px;height:44px;display:block;">
+            <div class="auth-header-brand auth-brand-wordmark">
+                <span class="booklab-wordmark-wrap" data-seasonal-logo>
+                    <img src="{% static 'img/booklab-wordmark.svg' %}?v=2.2.0" alt="BookLab" width="138" height="44">
+                    <span class="seasonal-snowbank" aria-hidden="true"></span>
+                    <span class="seasonal-snowman" aria-hidden="true"></span>
+                </span>
             </div>
             <h1 class="auth-title">BookLab Hesabı Oluştur</h1>
             <p class="auth-subtitle">Laboratuvar cihazlarını rezerve etmek için bilgilerinizi eksiksiz girin.</p>

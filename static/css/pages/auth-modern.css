@@ -248,3 +248,18 @@
         letter-spacing: 0.35rem;
     }
 }
+
+.auth-header-brand.auth-brand-wordmark {
+    width: auto;
+    height: 44px;
+    justify-content: flex-start;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.auth-brand-wordmark img {
+    width: 138px;
+    height: 44px;
+    display: block;
+}

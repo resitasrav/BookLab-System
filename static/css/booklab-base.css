@@ -287,3 +287,113 @@ footer.booklab-footer a:hover {
         font-size: 16px;
     }
 }
+
+.booklab-wordmark {
+    width: 126px;
+    height: 40px;
+    display: block;
+    flex: 0 0 auto;
+}
+
+@media (max-width: 420px) {
+    .booklab-wordmark {
+        width: 112px;
+        height: 36px;
+    }
+}
+
+/* Seasonal logo details stay inert outside configured date windows. */
+.booklab-wordmark-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.seasonal-snowbank,
+.seasonal-snowman,
+.seasonal-snowflake {
+    display: none;
+}
+
+.seasonal-snow-active .seasonal-snowbank,
+.seasonal-snow-active .seasonal-snowman,
+.seasonal-snow-active .seasonal-snowflake {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.seasonal-snow-active .seasonal-snowbank {
+    top: 1px;
+    left: 35px;
+    width: var(--snow-width, 12%);
+    height: 4px;
+    border-radius: 60% 35% 50% 20%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.24);
+    transform: rotate(-2deg);
+}
+
+.seasonal-snow-active .seasonal-snowman {
+    left: 34px;
+    bottom: -2px;
+    width: 17px;
+    height: 22px;
+}
+
+.seasonal-snow-active .seasonal-snowman::before,
+.seasonal-snow-active .seasonal-snowman::after {
+    content: "";
+    position: absolute;
+    display: block;
+    background-color: #fff;
+    border: 1px solid #94a3b8;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+}
+
+.seasonal-snow-active .seasonal-snowman::before {
+    width: 14px;
+    height: 13px;
+    left: 1px;
+    bottom: 0;
+    border-radius: 50%;
+}
+
+.seasonal-snow-active .seasonal-snowman::after {
+    width: 9px;
+    height: 9px;
+    left: 4px;
+    top: 0;
+    border-radius: 50%;
+    background-image:
+        radial-gradient(circle at 32% 40%, #0f2942 0 0.8px, transparent 1px),
+        radial-gradient(circle at 68% 40%, #0f2942 0 0.8px, transparent 1px),
+        radial-gradient(circle at 72% 62%, #f97316 0 1px, transparent 1.2px);
+}
+
+.seasonal-snow-active .seasonal-snowflake {
+    top: -5px;
+    left: var(--snow-x);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+    animation: booklab-snowfall var(--snow-speed, 2.8s) linear var(--snow-delay, 0s) infinite;
+}
+
+@keyframes booklab-snowfall {
+    0% { opacity: 0; transform: translate3d(0, -4px, 0); }
+    15% { opacity: 0.95; }
+    85% { opacity: 0.95; }
+    100% { opacity: 0; transform: translate3d(5px, 43px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .seasonal-snow-active .seasonal-snowflake {
+        display: none;
+        animation: none;
+    }
+}

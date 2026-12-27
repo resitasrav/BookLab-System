@@ -30,6 +30,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
+    Image as RLImage,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -209,7 +210,6 @@ def randevu_pdf_olustur(
 
     page_w = A4[0] - 32 * mm
 
-    st_brand = ParagraphStyle("Brand", fontName=font_bold, fontSize=16, leading=19, textColor=NAVY)
     st_sub = ParagraphStyle("Sub", fontName=font_reg, fontSize=8.5, leading=11, textColor=SLATE_500)
     st_title = ParagraphStyle("Title", fontName=font_bold, fontSize=13, leading=16, textColor=SLATE_900, alignment=TA_RIGHT)
     st_meta_lbl = ParagraphStyle("MetaLbl", fontName=font_bold, fontSize=7.5, leading=10, textColor=SLATE_500)
@@ -229,7 +229,12 @@ def randevu_pdf_olustur(
     header_tbl = Table(
         [[
             [
-                Paragraph("BOOKLAB", st_brand),
+                RLImage(
+                    os.path.join(settings.BASE_DIR, "static", "img", "booklab-wordmark.png"),
+                    width=44 * mm,
+                    height=13 * mm,
+                    mask="auto",
+                ),
                 Paragraph("Laboratuvar ve Cihaz Rezervasyon Sistemi", st_sub),
             ],
             [

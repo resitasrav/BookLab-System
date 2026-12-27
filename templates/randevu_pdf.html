@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -37,11 +38,9 @@
             margin-bottom: 20px;
         }
 
-        .uni-brand {
-            font-size: 18px;
-            font-weight: bold;
-            color: #0056b3;
-            letter-spacing: 0.5px;
+        .uni-brand img {
+            width: 145px;
+            height: 43px;
         }
 
         .system-name {
@@ -149,7 +148,7 @@
     <table class="header-container">
         <tr>
             <td width="60%">
-                <div class="uni-brand">BOOKLAB SISTEMI</div>
+                <div class="uni-brand"><img src="{% static 'img/booklab-wordmark.png' %}" alt="BookLab"></div>
                 <div class="system-name">LABORATUVAR VE CIHAZ REZERVASYON MERKEZI</div>
             </td>
             <td width="40%" class="report-type">

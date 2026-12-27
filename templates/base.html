@@ -26,11 +26,11 @@
     <meta property="og:title" content="{% block og_title %}BookLab — Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi{% endblock %}">
     <meta property="og:description" content="{% block og_description %}Laboratuvar cihazları için online randevu alma, doluluk takvimi ve teknik takip platformu.{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/booklab-logo.png' %}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/booklab-social.png' %}?v=2.2.0">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="BookLab — Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi">
     <meta name="twitter:description" content="Laboratuvar ve cihaz rezervasyonu, anlık doluluk takvimi ve yönetim platformu.">
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/booklab-logo.png' %}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/booklab-social.png' %}?v=2.2.0">
 
     <!-- Schema.org Yapılandırılmış Veri (Google Marka & Uygulama Tanımlama) -->
     <script type="application/ld+json">
@@ -47,15 +47,15 @@
     }
     </script>
 
-    <link rel="icon" type="image/svg+xml" href="{% static 'img/booklab-logo.svg' %}?v=2.0.1">
-    <link rel="apple-touch-icon" href="{% static 'img/booklab-logo.png' %}?v=2.0.1">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/booklab-icon.svg' %}?v=2.2.0">
+    <link rel="apple-touch-icon" href="{% static 'img/booklab-touch-icon.png' %}?v=2.2.0">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="{% static 'css/booklab-base.css' %}?v=2.0.1">
+    <link rel="stylesheet" href="{% static 'css/booklab-base.css' %}?v=2.3.0">
     <link rel="stylesheet" href="{% static 'css/booklab-corporate.css' %}?v=2.0.0">
     <link rel="stylesheet" href="{% static 'css/booklab-themes.css' %}?v=2.0.0">
     <link rel="stylesheet" href="{% static 'css/booklab-scientist.css' %}?v=2.0.0">
@@ -83,10 +83,11 @@
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top booklab-nav">
         <div class="container">
             <a class="booklab-brand" href="{% url 'anasayfa' %}">
-                <span class="booklab-brand-mark">
-                    <img src="{% static 'img/booklab-logo.svg' %}?v=2.0.1" alt="BookLab" width="32" height="32" class="booklab-brand-svg" style="width:32px;height:32px;display:block;">
+<span class="booklab-wordmark-wrap" data-seasonal-logo>
+                    <img src="{% static 'img/booklab-wordmark-light.svg' %}?v=2.2.0" alt="BookLab" width="126" height="40" class="booklab-wordmark">
+                    <span class="seasonal-snowbank" aria-hidden="true"></span>
+                    <span class="seasonal-snowman" aria-hidden="true"></span>
                 </span>
-                <span>BookLab</span>
                 <span class="booklab-brand-sub d-none d-md-inline">Laboratuvar Sistemi</span>
             </a>
 
@@ -276,7 +277,6 @@
         <div class="container">
             <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
                 <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
-                    <span class="fw-semibold text-dark">BookLab</span>
                     <span class="badge bg-light text-secondary border fw-semibold" style="font-size: 0.7rem;">v2.0.0</span>
                     <span class="text-muted">&copy; {% now "Y" %}</span>
                     <span class="footer-divider d-none d-sm-inline-block"></span>
@@ -415,6 +415,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/booklab-scientist-catalog.js' %}?v=2.0.0"></script>
     <script src="{% static 'js/booklab-scientist.js' %}?v=2.0.0"></script>
+    <script src="{% static 'js/booklab-seasonal-effects.js' %}?v=1.0.0"></script>
     {% if user.is_authenticated %}
     <script src="{% static 'js/booklab-chat.js' %}?v=2.0.0"></script>
     {% endif %}
