@@ -10,7 +10,7 @@
         <div>
             <h2 class="page-heading">Toplu Randevu Oluştur</h2>
             <p class="page-subheading">
-                Cihaz ve tarih seçin; ilk tıkladığınız dilim başlangıç, ikinci tıkladığınız dilim bitiş olur. Birden fazla aralık seçebilirsiniz.
+                Cihaz ve tarih seçin; başlangıç ve bitiş dilimine tıklayarak 24 saat içinden istediğiniz kadar aralık ekleyin.
             </p>
         </div>
         <div class="d-flex gap-2">
@@ -30,7 +30,7 @@
     </div>
 
     <!-- 1. ADIM: CİHAZ + TARİH SEÇİMİ -->
-    <div class="card filter-card mb-4 p-3">
+    <div class="card filter-card mb-3 p-3">
         <form method="GET" class="row g-3 align-items-end">
             {% if secili_lab_id %}<input type="hidden" name="lab" value="{{ secili_lab_id }}">{% endif %}
             <div class="col-md-5 col-12">
@@ -59,7 +59,7 @@
     </div>
 
     {% if secili_cihaz %}
-    <!-- 2. ADIM: KULLANICI + SLOT SEÇİMİ -->
+    <!-- 2. ADIM: KULLANICI + TÜM 24 SAAT SLOT IZGARASI -->
     <form method="POST" action="{% url 'toplu_randevu' %}">
         {% csrf_token %}
         <input type="hidden" name="cihaz" value="{{ secili_cihaz.id }}">
@@ -67,10 +67,10 @@
 
         <div class="card mb-3 p-3">
             <div class="row g-3 align-items-end">
-                <div class="col-md-6 col-12">
+                <div class="col-md-5 col-12">
                     {% if yonetici_mi %}
                     <label class="form-label small fw-semibold text-secondary mb-1">Randevu Sahibi Kullanıcı</label>
-                    <select name="kullanici" class="form-select" required>
+                    <select name="kullanici" class="form-select form-select-sm" required>
                         <option value="">Kullanıcı seçin...</option>
                         {% for u in kullanicilar %}
                         <option value="{{ u.id }}" {% if secili_kullanici_id == u.id|stringformat:"s" %}selected{% endif %}>
@@ -80,34 +80,38 @@
                     </select>
                     {% else %}
                     <label class="form-label small fw-semibold text-secondary mb-1">Randevu Sahibi</label>
-                    <div class="form-control bg-light d-flex align-items-center">
+                    <div class="form-control form-control-sm bg-light d-flex align-items-center">
                         <i class="bi bi-person-check text-success me-2"></i>
                         <span class="fw-semibold">{{ user.get_full_name|default:user.username }}</span>
                         <span class="text-muted ms-2 small">(kendi adınıza)</span>
                     </div>
                     {% endif %}
                 </div>
-                <div class="col-md-6 col-12 d-flex align-items-center gap-2 flex-wrap justify-content-md-end">
-                    <button type="button" id="geceToggleBtn" class="btn btn-outline-secondary btn-sm" onclick="geceSaatleriToggle()">
-                        <i class="bi bi-moon me-1"></i> Gece saatlerini göster
-                    </button>
+                <div class="col-md-7 col-12 d-flex align-items-center gap-2 flex-wrap justify-content-md-end">
+                    <div class="hizli-atla-bar d-xl-none me-auto">
+                        <button type="button" class="hizli-atla-btn" onclick="saateAtla('00')">00:00</button>
+                        <button type="button" class="hizli-atla-btn" onclick="saateAtla('08')">08:00</button>
+                        <button type="button" class="hizli-atla-btn" onclick="saateAtla('12')">12:00</button>
+                        <button type="button" class="hizli-atla-btn" onclick="saateAtla('18')">18:00</button>
+                    </div>
+                    <span class="small text-muted tabular-nums">
+                        Seçili: <strong id="seciliSlotSayisi" class="text-dark">0</strong>
+                        <span id="toplamSureMetin" class="ms-1"></span>
+                    </span>
                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="slotTemizle()">
                         <i class="bi bi-eraser me-1"></i> Temizle
                     </button>
-                    <span class="small text-muted ms-1">
-                        Seçili: <strong id="seciliSlotSayisi" class="text-dark tabular-nums">0</strong>
-                    </span>
                 </div>
             </div>
 
-            <!-- Seçilen aralıkların özet etiketleri -->
+            <!-- Seçilen aralıkların canlı özet etiketleri -->
             <div id="seciliAralikOzet" class="secili-aralik-ozet mt-3 d-none"></div>
         </div>
 
         <div class="card">
-            <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="card-header py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span class="fw-semibold small text-dark">
-                    {{ secili_cihaz.isim }} &middot; <span class="tabular-nums">{{ secili_tarih }}</span> (10 dk dilimler)
+                    {{ secili_cihaz.isim }} &middot; <span class="tabular-nums">{{ secili_tarih }}</span> (Tüm 24 Saat &middot; 10 dk dilimler)
                 </span>
                 <span class="small text-muted d-flex align-items-center gap-3 flex-wrap">
                     <span><span class="lejant-dot lejant-bos"></span>Müsait</span>
@@ -118,26 +122,65 @@
 
             <div id="aralikInputlari"></div>
 
-            <div class="card-body slot-wrapper">
-                {% for grup in saat_gruplari %}
-                <div class="saat-satir {% if grup.gece_mi %}gece-saati gizli{% endif %}">
-                    <div class="saat-etiket">{{ grup.saat }}:00</div>
-                    <div class="slot-grid">
-                        {% for slot in grup.slotlar %}
-                        <div class="slot-chip {% if slot.pasif %}slot-pasif{% endif %}"
-                             data-mins="{{ slot.mins }}" data-deger="{{ slot.deger }}"
-                             {% if not slot.pasif %}role="button" tabindex="0"{% endif %}>
-                            <span class="slot-deger">{{ slot.deger }}</span>
+            <div class="card-body p-3">
+                <div class="slot-columns">
+                    <!-- SOL KOLON: 00:00 - 11:50 -->
+                    <div class="slot-col-box">
+                        <div class="slot-col-head">
+                            <span>00:00 – 11:50</span>
+                            <span>Öğleden Önce</span>
                         </div>
-                        {% endfor %}
+                        <div class="slot-col-body">
+                            {% for grup in saat_gruplari %}
+                                {% if grup.saat_int < 12 %}
+                                <div class="saat-satir" id="saat-row-{{ grup.saat }}">
+                                    <div class="saat-etiket">{{ grup.saat }}:00</div>
+                                    <div class="slot-grid">
+                                        {% for slot in grup.slotlar %}
+                                        <div class="slot-chip {% if slot.pasif %}slot-pasif{% endif %}"
+                                             data-mins="{{ slot.mins }}" data-deger="{{ slot.deger }}"
+                                             {% if not slot.pasif %}role="button" tabindex="0"{% endif %}>
+                                            <span class="slot-deger">{{ slot.deger }}</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- SAĞ KOLON: 12:00 - 23:50 -->
+                    <div class="slot-col-box">
+                        <div class="slot-col-head">
+                            <span>12:00 – 23:50</span>
+                            <span>Öğleden Sonra &amp; Akşam</span>
+                        </div>
+                        <div class="slot-col-body">
+                            {% for grup in saat_gruplari %}
+                                {% if grup.saat_int >= 12 %}
+                                <div class="saat-satir" id="saat-row-{{ grup.saat }}">
+                                    <div class="saat-etiket">{{ grup.saat }}:00</div>
+                                    <div class="slot-grid">
+                                        {% for slot in grup.slotlar %}
+                                        <div class="slot-chip {% if slot.pasif %}slot-pasif{% endif %}"
+                                             data-mins="{{ slot.mins }}" data-deger="{{ slot.deger }}"
+                                             {% if not slot.pasif %}role="button" tabindex="0"{% endif %}>
+                                            <span class="slot-deger">{{ slot.deger }}</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
                     </div>
                 </div>
-                {% endfor %}
             </div>
 
             <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span id="ipucu" class="small text-muted">
-                    <i class="bi bi-hand-index me-1"></i> Başlangıç dilimini seçin...
+                    <i class="bi bi-hand-index me-1"></i> Başlangıç dilimine tıklayın; ardından bitiş dilimini seçin.
                 </span>
                 <button type="submit" id="olusturBtn" class="btn btn-success px-4">
                     <i class="bi bi-check2 me-1"></i> Randevuları Oluştur
@@ -161,6 +204,7 @@
     const inputKap = document.getElementById('aralikInputlari');
     const ozetKap = document.getElementById('seciliAralikOzet');
     const sayac = document.getElementById('seciliSlotSayisi');
+    const sureMetin = document.getElementById('toplamSureMetin');
     const ipucu = document.getElementById('ipucu');
     if (!inputKap) return;
 
@@ -177,6 +221,14 @@
         return String(h).padStart(2, '0') + ':' + String(d).padStart(2, '0');
     }
 
+    function sureFormat(dak) {
+        if (!dak) return '';
+        const sa = Math.floor(dak / 60), dk = dak % 60;
+        if (sa && dk) return `${sa} sa ${dk} dk`;
+        if (sa) return `${sa} saat`;
+        return `${dk} dk`;
+    }
+
     function aralikIcindeMi(m) {
         return araliklar.some(a => m >= a.bas && m <= a.bit);
     }
@@ -191,12 +243,19 @@
 
     function onizlemeGuncelle() {
         chipler.forEach(c => c.classList.remove('slot-onizleme'));
-        if (bekleyenBas === null || hoverMins === null || hoverMins < bekleyenBas) return;
-        if (!aralikGecerliMi(bekleyenBas, hoverMins)) return;
+        if (bekleyenBas === null) return;
+        if (hoverMins === null || hoverMins < bekleyenBas || !aralikGecerliMi(bekleyenBas, hoverMins)) {
+            ipucu.innerHTML = '<i class="bi bi-clock me-1"></i> Başlangıç <strong>' +
+                minsToStr(bekleyenBas) + '</strong> — bitiş dilimine tıklayın (tek 10 dk için aynı dilime tekrar tıklayın).';
+            return;
+        }
         for (let m = bekleyenBas + ADIM; m <= hoverMins; m += ADIM) {
             const c = haritaMins.get(m);
             if (c) c.classList.add('slot-onizleme');
         }
+        const sure = hoverMins - bekleyenBas + ADIM;
+        ipucu.innerHTML = '<i class="bi bi-clock-history text-primary me-1"></i> Önizleme: <strong>' +
+            minsToStr(bekleyenBas) + ' – ' + minsToStr(hoverMins + ADIM) + '</strong> (' + sureFormat(sure) + ')';
     }
 
     function ciz() {
@@ -211,7 +270,9 @@
             if (c) c.classList.add('slot-bekleyen');
         }
 
+        let toplamDak = 0;
         araliklar.forEach((a, idx) => {
+            toplamDak += (a.bit - a.bas + ADIM);
             for (let m = a.bas; m <= a.bit; m += ADIM) {
                 const c = haritaMins.get(m);
                 if (c) c.classList.add('slot-secili');
@@ -221,7 +282,7 @@
                 basChip.classList.add('slot-bas');
                 const link = document.createElement('a');
                 link.className = 'slot-iptal';
-                link.textContent = 'kaldır';
+                link.textContent = 'sil';
                 link.title = 'Bu aralığı kaldır';
                 link.addEventListener('click', function (e) {
                     e.stopPropagation();
@@ -236,6 +297,7 @@
         ozetKap.innerHTML = '';
         araliklar.forEach((a, idx) => {
             const val = minsToStr(a.bas) + '-' + minsToStr(a.bit + ADIM);
+            const sure = a.bit - a.bas + ADIM;
             const inp = document.createElement('input');
             inp.type = 'hidden';
             inp.name = 'aralik';
@@ -244,7 +306,7 @@
 
             const chip = document.createElement('span');
             chip.className = 'aralik-etiket';
-            chip.textContent = val + ' ';
+            chip.textContent = `${val} (${sureFormat(sure)}) `;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.setAttribute('aria-label', 'Aralığı kaldır');
@@ -256,14 +318,16 @@
         ozetKap.classList.toggle('d-none', araliklar.length === 0);
 
         sayac.textContent = araliklar.length;
+        sureMetin.textContent = toplamDak ? `· ${sureFormat(toplamDak)}` : '';
+
         if (bekleyenBas !== null) {
             ipucu.innerHTML = '<i class="bi bi-clock me-1"></i> Başlangıç <strong>' +
-                minsToStr(bekleyenBas) + '</strong> — şimdi bitiş dilimini seçin.';
+                minsToStr(bekleyenBas) + '</strong> — bitiş dilimine tıklayın (tek 10 dk için aynı dilime tekrar tıklayın).';
         } else if (araliklar.length) {
             ipucu.innerHTML = '<i class="bi bi-check2-circle text-success me-1"></i> ' + araliklar.length +
-                ' aralık hazır. Eklemek için yeni bir başlangıç seçebilir veya oluşturabilirsiniz.';
+                ' randevu hazır (' + sureFormat(toplamDak) + '). Başka aralık ekleyebilir veya oluşturabilirsiniz.';
         } else {
-            ipucu.innerHTML = '<i class="bi bi-hand-index me-1"></i> Başlangıç dilimini seçin...';
+            ipucu.innerHTML = '<i class="bi bi-hand-index me-1"></i> Başlangıç dilimine tıklayın; ardından bitiş dilimini seçin.';
         }
     }
 
@@ -322,18 +386,9 @@
         ciz();
     };
 
-    let geceAcik = false;
-    window.geceSaatleriToggle = function () {
-        geceAcik = !geceAcik;
-        document.querySelectorAll('.gece-saati').forEach(el => {
-            el.classList.toggle('gizli', !geceAcik);
-        });
-        const btn = document.getElementById('geceToggleBtn');
-        if (btn) {
-            btn.innerHTML = geceAcik
-                ? '<i class="bi bi-sun me-1"></i> Sadece gündüz (08:00–20:00)'
-                : '<i class="bi bi-moon me-1"></i> Gece saatlerini göster';
-        }
+    window.saateAtla = function (saatStr) {
+        const el = document.getElementById('saat-row-' + saatStr);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
     ciz();
