@@ -1,586 +1,482 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}İstatistikler - BookLab{% endblock %}
+{% block title %}İstatistikler — BookLab{% endblock %}
 
-{% block extra_css %}
-<style>
-    .stat-card {
-        border: none;
-        border-radius: 16px;
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
-        overflow: hidden;
-        position: relative;
-    }
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 28px rgba(0,0,0,0.15) !important;
-    }
-    .stat-card .bg-icon {
-        position: absolute;
-        right: -8px;
-        bottom: -8px;
-        font-size: 5rem;
-        opacity: 0.08;
-        line-height: 1;
-    }
-    .stat-card .card-body { padding: 1.4rem 1.5rem; }
-    .stat-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-value { font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
-    .stat-sub { font-size: 0.78rem; opacity: 0.75; }
-
-    .section-title {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: #343a40;
-        padding-bottom: 0.5rem;
-        border-bottom: 2px solid #e9ecef;
-        margin-bottom: 1.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .chart-card {
-        border: none;
-        border-radius: 16px;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.07);
-    }
-
-    .admin-section {
-        background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
-        border-radius: 20px;
-        padding: 2rem;
-        border: 1px solid #e9ecef;
-        margin-top: 2rem;
-    }
-
-    .badge-pill-lg {
-        font-size: 0.85rem;
-        padding: 0.45em 0.9em;
-        border-radius: 50px;
-        font-weight: 600;
-    }
-
-    .progress-sm { height: 6px; border-radius: 3px; }
-
-    .table thead th {
-        font-size: 0.75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding-top: 0.9rem;
-        padding-bottom: 0.9rem;
-    }
-
-    .rank-badge {
-        width: 28px; height: 28px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.75rem;
-        font-weight: 700;
-    }
-
-    .page-hero {
-        background: linear-gradient(135deg, #0d1b2a 0%, #1a3a5c 100%);
-        border-radius: 20px;
-        padding: 2rem 2.5rem;
-        color: white;
-        margin-bottom: 2rem;
-        position: relative;
-        overflow: hidden;
-    }
-    .page-hero::after {
-        content: '\f5fe';
-        font-family: 'bootstrap-icons';
-        position: absolute;
-        right: 2rem; top: 50%;
-        transform: translateY(-50%);
-        font-size: 8rem;
-        opacity: 0.05;
-    }
-
-    .randevu-mini-stat {
-        background: #fff;
-        border-radius: 12px;
-        padding: 1rem;
-        text-align: center;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        transition: transform 0.2s;
-    }
-    .randevu-mini-stat:hover { transform: translateY(-2px); }
-    .randevu-mini-stat .mini-val {
-        font-size: 1.8rem;
-        font-weight: 700;
-        line-height: 1;
-    }
-    .randevu-mini-stat .mini-lbl {
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        margin-top: 0.3rem;
-        color: #6c757d;
-        font-weight: 600;
-    }
-</style>
+{% block extra_css %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/pages/istatistikler.css' %}">
 {% endblock %}
 
 {% block icerik %}
-<div class="container-fluid px-3 px-md-4 my-4">
-
-    <!-- HERO BAŞLIK -->
-    <div class="page-hero shadow">
-        <div class="d-flex align-items-center gap-3 mb-1">
-            <i class="bi bi-graph-up-arrow fs-2 text-info"></i>
-            <div>
-                <h1 class="h3 fw-bold mb-0">Sistem İstatistikleri</h1>
-                <p class="mb-0 opacity-75 small">BookLab Laboratuvar Rezervasyon Sistemi · Anlık Veriler</p>
-            </div>
+<div class="pb-4">
+    <!-- SAYFA BAŞLIĞI -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="page-heading">Sistem İstatistikleri</h2>
+            <p class="page-subheading">Laboratuvar kullanımı, aylık rezervasyon trendi ve cihaz verimliliği özeti.</p>
         </div>
-        {% if is_staff %}
-        <span class="badge bg-info bg-opacity-25 border border-info text-info mt-2">
-            <i class="bi bi-shield-check me-1"></i>Yönetici görünümü aktif
-        </span>
-        {% endif %}
+        <div class="d-flex align-items-center gap-2">
+            {% if is_staff %}
+            <span class="status-chip approved"><i class="bi bi-shield-check"></i> Yönetici Görünümü</span>
+            <a href="{% url 'egitmen_paneli' %}" class="btn btn-outline-primary btn-sm px-3">Yönetim Paneli</a>
+            {% endif %}
+        </div>
     </div>
 
-    <!-- ÜST İSTATİSTİK KARTLARI -->
+    <!-- ÜST KPI ŞERİDİ -->
     <div class="row g-3 mb-4">
-
-        <!-- Laboratuvarlar -->
-        <div class="col-6 col-md-3">
-            <div class="card stat-card shadow-sm h-100" style="background: linear-gradient(135deg,#0d6efd,#0a58ca);">
-                <div class="card-body text-white">
-                    <p class="stat-label mb-1 text-white-50">Laboratuvarlar</p>
-                    <div class="stat-value">{{ veriler.lab.toplam }}</div>
-                    <small class="stat-sub">{{ veriler.lab.toplam_cihaz }} cihaz kayıtlı</small>
-                    <i class="bi bi-building bg-icon text-white"></i>
-                </div>
+        <div class="col-6 col-xl-3">
+            <div class="analytics-kpi">
+                <div class="analytics-kpi-label">Toplam Randevu</div>
+                <div class="analytics-kpi-val">{{ veriler.randevu.toplam }}</div>
+                <div class="analytics-kpi-sub tabular-nums">Bu ay: <strong>{{ veriler.randevu.bu_ay }}</strong> kayıt</div>
             </div>
         </div>
-
-        <!-- Aktif Cihazlar -->
-        <div class="col-6 col-md-3">
-            <div class="card stat-card shadow-sm h-100" style="background: linear-gradient(135deg,#198754,#146c43);">
-                <div class="card-body text-white">
-                    <p class="stat-label mb-1 text-white-50">Aktif Cihazlar</p>
-                    <div class="stat-value">{{ veriler.lab.aktif_cihaz }}</div>
-                    <small class="stat-sub">/ {{ veriler.lab.toplam_cihaz }} toplam</small>
-                    <i class="bi bi-cpu bg-icon text-white"></i>
-                </div>
+        <div class="col-6 col-xl-3">
+            <div class="analytics-kpi accent-teal">
+                <div class="analytics-kpi-label">Aktif Cihazlar</div>
+                <div class="analytics-kpi-val">{{ veriler.lab.aktif_cihaz }}<span class="fs-6 text-muted fw-normal"> / {{ veriler.lab.toplam_cihaz }}</span></div>
+                <div class="analytics-kpi-sub">{{ veriler.lab.toplam }} laboratuvarda</div>
             </div>
         </div>
-
-        <!-- Arızalı Cihazlar -->
-        <div class="col-6 col-md-3">
-            <div class="card stat-card shadow-sm h-100" style="background: linear-gradient(135deg,#dc3545,#b02a37);">
-                <div class="card-body text-white">
-                    <p class="stat-label mb-1 text-white-50">Arızalı Cihazlar</p>
-                    <div class="stat-value">{{ veriler.lab.ariza_cihaz }}</div>
-                    <small class="stat-sub">{{ veriler.ariza.acik }} açık arıza</small>
-                    <i class="bi bi-exclamation-triangle bg-icon text-white"></i>
-                </div>
+        <div class="col-6 col-xl-3">
+            <div class="analytics-kpi accent-amber">
+                <div class="analytics-kpi-label">Aktif Kullanıcılar</div>
+                <div class="analytics-kpi-val">{{ veriler.kullanici.aktif }}</div>
+                <div class="analytics-kpi-sub">{{ veriler.kullanici.onay_bekleyen }} onay bekliyor</div>
             </div>
         </div>
-
-        <!-- Aktif Kullanıcılar -->
-        <div class="col-6 col-md-3">
-            <div class="card stat-card shadow-sm h-100" style="background: linear-gradient(135deg,#0dcaf0,#0aa2c0);">
-                <div class="card-body text-white">
-                    <p class="stat-label mb-1 text-white-50">Aktif Kullanıcılar</p>
-                    <div class="stat-value">{{ veriler.kullanici.aktif }}</div>
-                    <small class="stat-sub">{{ veriler.kullanici.onay_bekleyen }} onay bekleyen</small>
-                    <i class="bi bi-people bg-icon text-white"></i>
-                </div>
+        <div class="col-6 col-xl-3">
+            <div class="analytics-kpi accent-red">
+                <div class="analytics-kpi-label">Teknik Arızalar</div>
+                <div class="analytics-kpi-val">{{ veriler.ariza.acik }}</div>
+                <div class="analytics-kpi-sub">{{ veriler.ariza.cozulen }} çözüldü &middot; {{ veriler.lab.ariza_cihaz }} pasif cihaz</div>
             </div>
         </div>
     </div>
 
-    <!-- RANDEVU İSTATİSTİKLERİ + DONUT CHART -->
+    <!-- ANA ANALİTİK SATIRI: AYLIK TREND + DURUM DAĞILIMI -->
     <div class="row g-3 mb-4">
-
-        <!-- Mini Stat Kartları -->
-        <div class="col-12 col-lg-7">
-            <div class="card chart-card h-100">
-                <div class="card-body">
-                    <p class="section-title">
-                        <i class="bi bi-calendar-check text-primary"></i> Randevu Dağılımı
-                    </p>
-                    <div class="row g-2 mb-3">
-                        <div class="col-4">
-                            <div class="randevu-mini-stat">
-                                <div class="mini-val text-dark">{{ veriler.randevu.toplam }}</div>
-                                <div class="mini-lbl">Toplam</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="randevu-mini-stat">
-                                <div class="mini-val text-secondary">{{ veriler.randevu.bu_ay }}</div>
-                                <div class="mini-lbl">Bu Ay</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="randevu-mini-stat">
-                                <div class="mini-val text-warning">{{ veriler.randevu.onay_bekleme }}</div>
-                                <div class="mini-lbl">Beklemede</div>
-                            </div>
-                        </div>
+        <div class="col-lg-7">
+            <div class="analytics-card h-100">
+                <div class="analytics-card-head">
+                    <div>
+                        <h5 class="analytics-card-title">Son 6 Ay Rezervasyon Trendi</h5>
+                        <span class="analytics-card-sub">Toplam talep ve tamamlanan kullanım karşılaştırması</span>
                     </div>
-                    <div class="row g-2">
-                        <div class="col-4">
-                            <div class="randevu-mini-stat">
-                                <div class="mini-val text-success">{{ veriler.randevu.onaylanan }}</div>
-                                <div class="mini-lbl">Onaylanan</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="randevu-mini-stat">
-                                <div class="mini-val text-info">{{ veriler.randevu.tamamlanan }}</div>
-                                <div class="mini-lbl">Tamamlanan</div>
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="randevu-mini-stat">
-                                <div class="mini-val text-danger">{{ veriler.randevu.iptal }}</div>
-                                <div class="mini-lbl">İptal</div>
-                            </div>
-                        </div>
+                    <span class="status-chip approved">Aylık</span>
+                </div>
+                <div class="p-3 p-md-4">
+                    <div class="chart-box-trend">
+                        <canvas id="aylikTrendChart"></canvas>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Donut Chart -->
-        <div class="col-12 col-lg-5">
-            <div class="card chart-card h-100">
-                <div class="card-body d-flex flex-column align-items-center justify-content-center">
-                    <p class="section-title w-100">
-                        <i class="bi bi-pie-chart text-primary"></i> Durum Grafiği
-                    </p>
-                    <div style="max-width:220px; width:100%;">
-                        <canvas id="randevuDonut"></canvas>
+        <div class="col-lg-5">
+            <div class="analytics-card h-100">
+                <div class="analytics-card-head">
+                    <div>
+                        <h5 class="analytics-card-title">Randevu Durum Dağılımı</h5>
+                        <span class="analytics-card-sub">Tüm kayıtların oransal dökümü</span>
+                    </div>
+                </div>
+                <div class="p-3 p-md-4">
+                    <div class="d-flex flex-column flex-sm-row align-items-center gap-4">
+                        <div class="donut-wrap">
+                            <canvas id="randevuDonut"></canvas>
+                            <div class="donut-center">
+                                <div class="donut-center-val">{{ veriler.randevu.toplam }}</div>
+                                <div class="donut-center-lbl">Toplam</div>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 w-100" id="donutLegend"></div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ARIZA İSTATİSTİKLERİ -->
-    <div class="row g-3 mb-4">
-        <div class="col-12">
-            <div class="card chart-card">
-                <div class="card-body">
-                    <p class="section-title">
-                        <i class="bi bi-wrench-adjustable text-danger"></i> Arıza Durumu
-                    </p>
-                    <div class="row g-3 align-items-center">
-                        <div class="col-md-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-circle bg-secondary bg-opacity-10 d-flex align-items-center justify-content-center"
-                                     style="width:56px;height:56px;">
-                                    <i class="bi bi-clipboard-data fs-4 text-secondary"></i>
-                                </div>
-                                <div>
-                                    <div class="stat-value" style="font-size:1.8rem;">{{ veriler.ariza.toplam }}</div>
-                                    <small class="text-muted fw-semibold">Toplam Bildirim</small>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center"
-                                     style="width:56px;height:56px;">
-                                    <i class="bi bi-exclamation-circle fs-4 text-danger"></i>
-                                </div>
-                                <div>
-                                    <div class="stat-value text-danger" style="font-size:1.8rem;">{{ veriler.ariza.acik }}</div>
-                                    <small class="text-muted fw-semibold">Açık Arıza</small>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center"
-                                     style="width:56px;height:56px;">
-                                    <i class="bi bi-check-circle fs-4 text-success"></i>
-                                </div>
-                                <div>
-                                    <div class="stat-value text-success" style="font-size:1.8rem;">{{ veriler.ariza.cozulen }}</div>
-                                    <small class="text-muted fw-semibold">Çözülen</small>
-                                </div>
-                            </div>
+    <!-- ARIZA ÇÖZÜM PERFORMANSI -->
+    <div class="analytics-card mb-4">
+        <div class="analytics-card-head">
+            <h5 class="analytics-card-title">Teknik Bakım ve Arıza Çözüm Oranı</h5>
+            <span class="analytics-card-sub tabular-nums">{{ veriler.ariza.cozulen }} / {{ veriler.ariza.toplam }} kayıt çözüldü</span>
+        </div>
+        <div class="p-3 p-md-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-8">
+                    <div class="progress-slim">
+                        <div class="progress-slim-fill"
+                             style="background: var(--bl-accent); width: {% if veriler.ariza.toplam %}{% widthratio veriler.ariza.cozulen veriler.ariza.toplam 100 %}%{% else %}100%{% endif %};">
                         </div>
                     </div>
-                    {% if veriler.ariza.toplam > 0 %}
-                    <div class="mt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Çözüm oranı</span>
-                            <span>{{ veriler.ariza.cozulen }} / {{ veriler.ariza.toplam }}</span>
-                        </div>
-                        <div class="progress progress-sm">
-                            {% if veriler.ariza.toplam > 0 %}
-                            <div class="progress-bar bg-success"
-                                 style="width: {% widthratio veriler.ariza.cozulen veriler.ariza.toplam 100 %}%"></div>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% endif %}
+                </div>
+                <div class="col-md-4 d-flex justify-content-md-end gap-3 small tabular-nums">
+                    <span class="text-muted">Toplam: <strong class="text-dark">{{ veriler.ariza.toplam }}</strong></span>
+                    <span class="text-danger">Açık: <strong>{{ veriler.ariza.acik }}</strong></span>
+                    <span class="text-success">Çözülen: <strong>{{ veriler.ariza.cozulen }}</strong></span>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ======================================================
-         ADMIN BÖLÜMÜ — SADECE YÖNETİCİLER GÖREBILIR
-    ====================================================== -->
     {% if is_staff %}
-    <div class="admin-section shadow-sm">
-        <div class="alert alert-primary border-0 rounded-3 d-flex align-items-center gap-2 mb-4" role="alert">
-            <i class="bi bi-shield-lock-fill fs-5"></i>
-            <div><strong>Yönetici Paneli</strong> — Aşağıdaki veriler yalnızca yöneticilere gösterilir.</div>
-        </div>
-
-        <!-- Laboratuvar Randevu Bar Chart -->
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-lg-6">
-                <div class="card chart-card h-100">
-                    <div class="card-body">
-                        <p class="section-title">
-                            <i class="bi bi-bar-chart-fill text-primary"></i> Lab Bazlı Randevu Dağılımı
-                        </p>
-                        <canvas id="labBarChart" style="max-height:250px;"></canvas>
+    <!-- YÖNETİCİ DETAYLI ANALİTİK BÖLÜMÜ -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="analytics-card h-100">
+                <div class="analytics-card-head">
+                    <div>
+                        <h5 class="analytics-card-title">Laboratuvar Bazlı Yoğunluk</h5>
+                        <span class="analytics-card-sub">Toplam randevu dağılımı</span>
+                    </div>
+                </div>
+                <div class="p-3 p-md-4">
+                    <div class="chart-box-bar">
+                        <canvas id="labBarChart"></canvas>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Kullanıcı Durum Dağılımı -->
-            <div class="col-12 col-lg-6">
-                <div class="card chart-card h-100">
-                    <div class="card-body">
-                        <p class="section-title">
-                            <i class="bi bi-person-lines-fill text-info"></i> Kullanıcı Onay Durumları
-                        </p>
-                        <div class="vstack gap-3 mt-2">
-                            {% for item in veriler.admin.kullanicilar %}
-                            <div>
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small fw-semibold">
-                                        {% if item.status == 'aktif_kullanici' %}
-                                            <span class="badge bg-success rounded-pill me-1">Aktif</span> Admin Onaylı
-                                        {% elif item.status == 'pasif_kullanici' %}
-                                            <span class="badge bg-warning text-dark rounded-pill me-1">Pasif</span> Email Onaylı
-                                        {% elif item.status == 'iptal' %}
-                                            <span class="badge bg-danger rounded-pill me-1">İptal</span> Hesap Kapatıldı
-                                        {% else %}
-                                            <span class="badge bg-secondary rounded-pill me-1">?</span> {{ item.status }}
-                                        {% endif %}
-                                    </span>
-                                    <span class="fw-bold text-muted small">{{ item.count }} kullanıcı</span>
-                                </div>
-                                <div class="progress progress-sm">
-                                    <div class="progress-bar
-                                        {% if item.status == 'aktif_kullanici' %}bg-success
-                                        {% elif item.status == 'pasif_kullanici' %}bg-warning
-                                        {% else %}bg-danger{% endif %}"
-                                        style="width: {% if veriler.kullanici.toplam %}{% widthratio item.count veriler.kullanici.toplam 100 %}{% else %}0{% endif %}%">
-                                    </div>
-                                </div>
+        <div class="col-lg-6">
+            <div class="analytics-card h-100">
+                <div class="analytics-card-head">
+                    <div>
+                        <h5 class="analytics-card-title">En Çok Kullanılan Cihazlar</h5>
+                        <span class="analytics-card-sub">İlk 10 cihaz</span>
+                    </div>
+                </div>
+                <div class="p-3 p-md-4">
+                    <div class="chart-box-bar">
+                        <canvas id="cihazBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- KULLANICI DURUMLARI -->
+        <div class="col-lg-5">
+            <div class="analytics-card h-100">
+                <div class="analytics-card-head">
+                    <h5 class="analytics-card-title">Kullanıcı Hesap Durumları</h5>
+                    <span class="analytics-card-sub tabular-nums">{{ veriler.kullanici.toplam }} hesap</span>
+                </div>
+                <div class="p-3 p-md-4 d-grid gap-3">
+                    {% for item in veriler.admin.kullanicilar %}
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1 small">
+                            <span class="fw-semibold text-dark">
+                                {% if item.status == 'aktif_kullanici' %}Aktif (Onaylı)
+                                {% elif item.status == 'pasif_kullanici' %}Onay Bekleyen
+                                {% elif item.status == 'iptal' %}İptal Edildi
+                                {% else %}{{ item.status }}{% endif %}
+                            </span>
+                            <span class="text-muted tabular-nums">{{ item.count }} kullanıcı</span>
+                        </div>
+                        <div class="progress-slim">
+                            <div class="progress-slim-fill"
+                                 style="width: {% if veriler.kullanici.toplam %}{% widthratio item.count veriler.kullanici.toplam 100 %}%{% else %}0%{% endif %};
+                                        background: {% if item.status == 'aktif_kullanici' %}var(--bl-accent){% elif item.status == 'pasif_kullanici' %}#d97706{% else %}#dc2626{% endif %};">
                             </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">Veri bulunamadı.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- EN AKTİF KULLANICILAR -->
+        <div class="col-lg-7">
+            <div class="analytics-card h-100">
+                <div class="analytics-card-head">
+                    <h5 class="analytics-card-title">En Aktif Kullanıcılar</h5>
+                    <span class="analytics-card-sub">İlk 10</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4" style="width: 48px;">#</th>
+                                <th>Kullanıcı</th>
+                                <th>Ad Soyad</th>
+                                <th class="text-end pe-4">Randevu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in veriler.admin.en_aktif_kullanicilar %}
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="rank-num {% if forloop.counter <= 3 %}top{% endif %}">{{ forloop.counter }}</span>
+                                </td>
+                                <td class="fw-semibold small text-dark">@{{ u.username }}</td>
+                                <td class="small text-muted">
+                                    {% if u.first_name or u.last_name %}{{ u.first_name }} {{ u.last_name }}{% else %}—{% endif %}
+                                </td>
+                                <td class="text-end pe-4 tabular-nums fw-bold text-dark small">{{ u.randevu_count }}</td>
+                            </tr>
                             {% empty %}
-                            <p class="text-muted small">Veri bulunamadı.</p>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted small py-4">Henüz randevu verisi bulunmuyor.</td>
+                            </tr>
                             {% endfor %}
-                        </div>
-                    </div>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
-
-        <!-- En Çok Kullanılan Cihazlar Bar Chart -->
-        <div class="row g-3 mb-4">
-            <div class="col-12">
-                <div class="card chart-card">
-                    <div class="card-body">
-                        <p class="section-title">
-                            <i class="bi bi-cpu-fill text-success"></i> En Çok Kullanılan 10 Cihaz
-                        </p>
-                        <canvas id="cihazBarChart" style="max-height:240px;"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- En Aktif Kullanıcılar Tablosu -->
-        <div class="row g-3">
-            <div class="col-12">
-                <div class="card chart-card">
-                    <div class="card-body">
-                        <p class="section-title">
-                            <i class="bi bi-trophy-fill text-warning"></i> En Aktif 10 Kullanıcı
-                        </p>
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th style="width:50px;">#</th>
-                                        <th>Kullanıcı</th>
-                                        <th>Ad Soyad</th>
-                                        <th class="text-end">Randevu</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for u in veriler.admin.en_aktif_kullanicilar %}
-                                    <tr>
-                                        <td>
-                                            <span class="rank-badge
-                                                {% if forloop.counter == 1 %}bg-warning text-dark
-                                                {% elif forloop.counter == 2 %}bg-secondary text-white
-                                                {% elif forloop.counter == 3 %}bg-danger-subtle text-danger
-                                                {% else %}bg-light text-muted{% endif %}">
-                                                {{ forloop.counter }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
-                                                     style="width:34px;height:34px;font-size:0.8rem;font-weight:700;color:#0d6efd;">
-                                                    {{ u.username|slice:":1"|upper }}
-                                                </div>
-                                                <span class="fw-semibold">{{ u.username }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="text-muted">
-                                            {% if u.first_name or u.last_name %}
-                                                {{ u.first_name }} {{ u.last_name }}
-                                            {% else %}
-                                                <span class="text-muted fst-italic">—</span>
-                                            {% endif %}
-                                        </td>
-                                        <td class="text-end">
-                                            <span class="badge bg-primary bg-opacity-10 text-primary badge-pill-lg">
-                                                {{ u.randevu_count }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">Veri bulunamadı</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div><!-- /admin-section -->
+    </div>
     {% endif %}
+</div>
 
-</div><!-- /container-fluid -->
+{{ randevu_chart_data|json_script:"randevuChartData" }}
+{{ trend_chart_data|json_script:"trendChartData" }}
+{% if is_staff %}
+{{ lab_chart_data|json_script:"labChartData" }}
+{{ cihaz_chart_data|json_script:"cihazChartData" }}
+{% endif %}
 
-<!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 (function () {
     'use strict';
 
-    /* ---- Ortak Chart Seçenekleri ---- */
-    Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
-    Chart.defaults.plugins.legend.labels.boxWidth = 12;
-    Chart.defaults.plugins.legend.labels.padding = 16;
-
-    /* ---- Randevu Donut Chart ---- */
-    var rdData = {{ randevu_chart_json|safe }};
-    if (document.getElementById('randevuDonut')) {
-        new Chart(document.getElementById('randevuDonut'), {
-            type: 'doughnut',
-            data: {
-                labels: rdData.labels,
-                datasets: [{
-                    data: rdData.data,
-                    backgroundColor: rdData.colors,
-                    borderWidth: 2,
-                    borderColor: '#fff',
-                    hoverOffset: 6
-                }]
-            },
-            options: {
-                cutout: '68%',
-                plugins: {
-                    legend: { position: 'bottom' },
-                    tooltip: {
-                        callbacks: {
-                            label: function(ctx) {
-                                var total = ctx.dataset.data.reduce(function(a,b){return a+b;},0);
-                                var pct = total ? Math.round(ctx.parsed / total * 100) : 0;
-                                return ' ' + ctx.label + ': ' + ctx.parsed + ' (' + pct + '%)';
-                            }
-                        }
-                    }
-                }
-            }
-        });
+    function tema() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+            primary: (s.getPropertyValue('--bl-primary') || '#1d4e89').trim(),
+            accent: (s.getPropertyValue('--bl-accent') || '#0d9488').trim(),
+            surface: (s.getPropertyValue('--bl-surface') || '#ffffff').trim(),
+            grid: (s.getPropertyValue('--bl-border') || '#e2e8f0').trim(),
+            muted: (s.getPropertyValue('--bl-ink-muted') || '#64748b').trim(),
+            ink: (s.getPropertyValue('--bl-ink') || '#0f172a').trim(),
+        };
     }
 
-    {% if is_staff %}
-    /* ---- Lab Bar Chart ---- */
-    var labData = {{ lab_chart_json|safe }};
-    if (document.getElementById('labBarChart')) {
-        new Chart(document.getElementById('labBarChart'), {
-            type: 'bar',
-            data: {
-                labels: labData.labels,
-                datasets: [{
-                    label: 'Randevu Sayısı',
-                    data: labData.data,
-                    backgroundColor: 'rgba(13, 110, 253, 0.75)',
-                    borderColor: 'rgba(13, 110, 253, 1)',
-                    borderWidth: 1,
-                    borderRadius: 6,
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                    x: { grid: { display: false } }
-                }
-            }
-        });
+    function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        if (clean.length !== 6) return `rgba(29, 78, 137, ${alpha})`;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    /* ---- Cihaz Top 10 Bar Chart ---- */
-    var cihazData = {{ cihaz_chart_json|safe }};
-    if (document.getElementById('cihazBarChart')) {
-        new Chart(document.getElementById('cihazBarChart'), {
-            type: 'bar',
-            data: {
-                labels: cihazData.labels,
-                datasets: [{
-                    label: 'Randevu Sayısı',
-                    data: cihazData.data,
-                    backgroundColor: 'rgba(25, 135, 84, 0.75)',
-                    borderColor: 'rgba(25, 135, 84, 1)',
-                    borderWidth: 1,
-                    borderRadius: 6,
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                    y: { grid: { display: false } }
-                }
-            }
-        });
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
+    Chart.defaults.font.size = 11.5;
+
+    const tooltipStyle = {
+        backgroundColor: '#0f172a',
+        titleColor: '#f8fafc',
+        bodyColor: '#e2e8f0',
+        borderColor: 'rgba(255,255,255,0.12)',
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 8,
+        displayColors: true,
+        boxPadding: 4,
+    };
+
+    let charts = [];
+
+    function renderAll() {
+        charts.forEach(c => c.destroy());
+        charts = [];
+        const t = tema();
+
+        /* 1. Aylık Trend (Smooth Line + Soft Area Fill) */
+        const trendEl = document.getElementById('aylikTrendChart');
+        const trendData = JSON.parse(document.getElementById('trendChartData').textContent);
+        if (trendEl) {
+            const ctx = trendEl.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 250);
+            grad.addColorStop(0, hexToRgba(t.primary, 0.22));
+            grad.addColorStop(1, hexToRgba(t.primary, 0.0));
+
+            charts.push(new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trendData.labels,
+                    datasets: [
+                        {
+                            label: 'Toplam Randevu',
+                            data: trendData.toplam,
+                            borderColor: t.primary,
+                            backgroundColor: grad,
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointRadius: 3.5,
+                            pointHoverRadius: 5.5,
+                            pointBackgroundColor: t.surface,
+                            pointBorderColor: t.primary,
+                            pointBorderWidth: 2,
+                        },
+                        {
+                            label: 'Tamamlanan',
+                            data: trendData.tamamlanan,
+                            borderColor: t.accent,
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 4],
+                            fill: false,
+                            tension: 0.35,
+                            borderWidth: 2,
+                            pointRadius: 3,
+                            pointHoverRadius: 5,
+                            pointBackgroundColor: t.surface,
+                            pointBorderColor: t.accent,
+                            pointBorderWidth: 2,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, color: t.muted },
+                        },
+                        tooltip: tooltipStyle,
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0, color: t.muted },
+                            grid: { color: t.grid, drawTicks: false },
+                            border: { display: false },
+                        },
+                        x: {
+                            ticks: { color: t.muted },
+                            grid: { display: false },
+                            border: { display: false },
+                        },
+                    },
+                },
+            }));
+        }
+
+        /* 2. İnce Halkalı Donut + Sağda Temiz Yüzdeli Tablo */
+        const donutEl = document.getElementById('randevuDonut');
+        const rd = JSON.parse(document.getElementById('randevuChartData').textContent);
+        const donutColors = [t.primary, t.accent, '#d97706', '#dc2626', '#64748b'];
+        const total = rd.data.reduce((a, b) => a + b, 0);
+
+        if (donutEl) {
+            charts.push(new Chart(donutEl.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: rd.labels,
+                    datasets: [{
+                        data: total ? rd.data : [1],
+                        backgroundColor: total ? donutColors : [t.grid],
+                        borderWidth: 2,
+                        borderColor: t.surface,
+                        hoverOffset: 4,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '76%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: Object.assign({}, tooltipStyle, {
+                            enabled: total > 0,
+                            callbacks: {
+                                label: ctx => {
+                                    const pct = total ? Math.round((ctx.parsed / total) * 100) : 0;
+                                    return ` ${ctx.label}: ${ctx.parsed} (%${pct})`;
+                                },
+                            },
+                        }),
+                    },
+                },
+            }));
+        }
+
+        const legendBox = document.getElementById('donutLegend');
+        if (legendBox) {
+            legendBox.innerHTML = rd.labels.map((lbl, i) => {
+                const val = rd.data[i];
+                const pct = total ? Math.round((val / total) * 100) : 0;
+                return `
+                    <div class="legend-row">
+                        <span class="d-flex align-items-center gap-2 text-secondary">
+                            <span class="legend-swatch" style="background:${donutColors[i]};"></span>
+                            <span>${lbl}</span>
+                        </span>
+                        <span class="tabular-nums fw-semibold text-dark">
+                            ${val} <span class="text-muted fw-normal small">(%${pct})</span>
+                        </span>
+                    </div>`;
+            }).join('');
+        }
+
+        /* 3. Lab & Cihaz Yatay İnce Bar Grafikleri (Admin) */
+        function buildHorizontalBar(canvasId, dataScriptId, color) {
+            const el = document.getElementById(canvasId);
+            const script = document.getElementById(dataScriptId);
+            if (!el || !script) return;
+            const d = JSON.parse(script.textContent);
+            charts.push(new Chart(el.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: d.labels,
+                    datasets: [{
+                        label: 'Randevu',
+                        data: d.data,
+                        backgroundColor: color,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                        barThickness: 18,
+                    }],
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: tooltipStyle,
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { precision: 0, color: t.muted },
+                            grid: { color: t.grid, drawTicks: false },
+                            border: { display: false },
+                        },
+                        y: {
+                            ticks: {
+                                color: t.ink,
+                                callback(v) {
+                                    const s = this.getLabelForValue(v);
+                                    return s.length > 22 ? s.slice(0, 21) + '…' : s;
+                                },
+                            },
+                            grid: { display: false },
+                            border: { display: false },
+                        },
+                    },
+                },
+            }));
+        }
+
+        buildHorizontalBar('labBarChart', 'labChartData', t.primary);
+        buildHorizontalBar('cihazBarChart', 'cihazChartData', t.accent);
     }
-    {% endif %}
+
+    document.addEventListener('DOMContentLoaded', renderAll);
+    window.addEventListener('booklab-theme-change', renderAll);
 })();
 </script>
 {% endblock %}

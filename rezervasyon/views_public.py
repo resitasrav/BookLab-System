@@ -7,7 +7,9 @@ from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db.models import Count, Q
+from django.db.models.functions import TruncMonth
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
 
@@ -119,129 +121,155 @@ def lab_detay(request, lab_id):
 
 
 # ========================================================
-# İSTATİSTİKLER - MODÜLER VE KOLAYCA KALDIRILAB İLİR
+# İSTATİSTİKLER - TEK SORGULU AGGREGATE + 60 SN ÖNBELLEK
 # ========================================================
-def _istatistikler_verisi_al():
-    """
-    İstatistikler verisini merkezi olarak hazırlar.
-    Kolayca kaldırılabilir: bu fonksiyon + URL + template
-    """
-    bugun = timezone.now().date()
-    ay_baslangici = timezone.now().replace(day=1).date()
-    
-    # Genel İstatistikler
-    toplam_lab = Laboratuvar.objects.count()
-    toplam_cihaz = Cihaz.objects.count()
-    aktif_cihaz = Cihaz.objects.filter(aktif_mi=True).count()
-    ariza_cihaz = Cihaz.objects.filter(aktif_mi=False).count()
-    
-    # Kullanıcı İstatistikleri
-    toplam_kullanici = User.objects.count()
-    aktif_kullanici = Profil.objects.filter(status='aktif_kullanici').count()
-    onay_bekleyen = Profil.objects.filter(status='pasif_kullanici').count()
-    
-    # Randevu İstatistikleri
-    toplam_randevu = Randevu.objects.count()
-    now = timezone.now()
-    ay_randevusu = Randevu.objects.filter(
-        tarih__year=now.year,
-        tarih__month=now.month,
-    ).count()
-    onaylanan_randevu = Randevu.objects.filter(durum=Randevu.ONAYLANDI).count()
-    onay_bekleme_randevu = Randevu.objects.filter(durum=Randevu.ONAY_BEKLENIYOR).count()
-    tamamlanan_randevu = Randevu.objects.filter(durum=Randevu.GELDI).count()
-    iptal_randevu = Randevu.objects.filter(durum=Randevu.IPTAL).count()
-    
-    # Arıza İstatistikleri
-    toplam_ariza = Ariza.objects.count()
-    acik_ariza = Ariza.objects.filter(cozuldu_mu=False).count()
-    cozulen_ariza = Ariza.objects.filter(cozuldu_mu=True).count()
-    
-    return {
-        'lab': {
-            'toplam': toplam_lab,
-            'toplam_cihaz': toplam_cihaz,
-            'aktif_cihaz': aktif_cihaz,
-            'ariza_cihaz': ariza_cihaz,
-        },
-        'kullanici': {
-            'toplam': toplam_kullanici,
-            'aktif': aktif_kullanici,
-            'onay_bekleyen': onay_bekleyen,
-        },
-        'randevu': {
-            'toplam': toplam_randevu,
-            'bu_ay': ay_randevusu,
-            'onaylanan': onaylanan_randevu,
-            'onay_bekleme': onay_bekleme_randevu,
-            'tamamlanan': tamamlanan_randevu,
-            'iptal': iptal_randevu,
-        },
-        'ariza': {
-            'toplam': toplam_ariza,
-            'acik': acik_ariza,
-            'cozulen': cozulen_ariza,
-        }
+_AY_ADLARI_TR = {
+    1: "Oca", 2: "Şub", 3: "Mar", 4: "Nis", 5: "May", 6: "Haz",
+    7: "Tem", 8: "Ağu", 9: "Eyl", 10: "Eki", 11: "Kas", 12: "Ara",
+}
+
+
+def _son_6_ay_trendi():
+    """Son 6 ayın toplam ve tamamlanan randevu trendini tek sorguda hesaplar."""
+    bugun = timezone.localdate()
+    aylar = []
+    yil, ay = bugun.year, bugun.month
+    for _ in range(6):
+        aylar.append((yil, ay))
+        ay -= 1
+        if ay == 0:
+            ay = 12
+            yil -= 1
+    aylar.reverse()
+
+    baslangic_yil, baslangic_ay = aylar[0]
+    baslangic_tarih = bugun.replace(year=baslangic_yil, month=baslangic_ay, day=1)
+
+    satirlar = (
+        Randevu.objects
+        .filter(tarih__gte=baslangic_tarih)
+        .annotate(ay=TruncMonth("tarih"))
+        .values("ay")
+        .annotate(
+            toplam=Count("id"),
+            tamamlanan=Count("id", filter=Q(durum=Randevu.GELDI)),
+        )
+    )
+    harita = {
+        (s["ay"].year, s["ay"].month): (s["toplam"], s["tamamlanan"])
+        for s in satirlar if s["ay"]
     }
+
+    return {
+        "labels": [f"{_AY_ADLARI_TR[a]} {y}" for y, a in aylar],
+        "toplam": [harita.get((y, a), (0, 0))[0] for y, a in aylar],
+        "tamamlanan": [harita.get((y, a), (0, 0))[1] for y, a in aylar],
+    }
+
+
+def _istatistikler_verisi_al():
+    """Model başına tek aggregate sorgusu + 60 sn cache ile düşük bütçeli sunucu dostu özet."""
+    cached = cache.get("booklab_istatistikler_genel")
+    if cached is not None:
+        return cached
+
+    now = timezone.localtime()
+
+    cihaz_agg = Cihaz.objects.aggregate(
+        toplam_cihaz=Count("id"),
+        aktif_cihaz=Count("id", filter=Q(aktif_mi=True)),
+        ariza_cihaz=Count("id", filter=Q(aktif_mi=False)),
+    )
+    profil_agg = Profil.objects.aggregate(
+        aktif=Count("id", filter=Q(status="aktif_kullanici")),
+        onay_bekleyen=Count("id", filter=Q(status="pasif_kullanici")),
+    )
+    randevu_agg = Randevu.objects.aggregate(
+        toplam=Count("id"),
+        bu_ay=Count("id", filter=Q(tarih__year=now.year, tarih__month=now.month)),
+        onaylanan=Count("id", filter=Q(durum=Randevu.ONAYLANDI)),
+        onay_bekleme=Count("id", filter=Q(durum=Randevu.ONAY_BEKLENIYOR)),
+        tamamlanan=Count("id", filter=Q(durum=Randevu.GELDI)),
+        iptal=Count("id", filter=Q(durum__in=[Randevu.IPTAL, Randevu.REDDEDILDI])),
+        gelmedi=Count("id", filter=Q(durum=Randevu.GELMEDI)),
+    )
+    ariza_agg = Ariza.objects.aggregate(
+        toplam=Count("id"),
+        acik=Count("id", filter=Q(cozuldu_mu=False)),
+        cozulen=Count("id", filter=Q(cozuldu_mu=True)),
+    )
+
+    sonuc = {
+        "lab": {
+            "toplam": Laboratuvar.objects.count(),
+            **cihaz_agg,
+        },
+        "kullanici": {
+            "toplam": User.objects.count(),
+            **profil_agg,
+        },
+        "randevu": randevu_agg,
+        "ariza": ariza_agg,
+        "trend": _son_6_ay_trendi(),
+    }
+    cache.set("booklab_istatistikler_genel", sonuc, 60)
+    return sonuc
+
 
 @login_required
 def istatistikler(request):
-    """
-    Herkese açık istatistikler sayfası.
-    Admin ise detaylı tabloları + grafikleri görür, diğerleri genel istatistikleri görür.
-    """
-    veriler = _istatistikler_verisi_al()
-    r = veriler['randevu']
+    """Modern analitik istatistik sayfası (60 sn önbellekli)."""
+    veriler = dict(_istatistikler_verisi_al())
+    r = veriler["randevu"]
 
-    # Randevu durum chart'ı için JSON (herkese açık)
-    randevu_chart_json = json.dumps({
-        'labels': ['Onaylanan', 'Onay Bekleyen', 'Tamamlanan', 'İptal'],
-        'data': [r['onaylanan'], r['onay_bekleme'], r['tamamlanan'], r['iptal']],
-        'colors': ['#1e4d7b', '#b7791f', '#0f766e', '#b42318'],
-    })
+    randevu_chart_data = {
+        "labels": ["Onaylandı", "Tamamlandı", "Beklemede", "İptal / Red", "Katılmadı"],
+        "data": [r["onaylanan"], r["tamamlanan"], r["onay_bekleme"], r["iptal"], r["gelmedi"]],
+    }
 
     context = {
         "veriler": veriler,
         "is_staff": request.user.is_staff,
-        "randevu_chart_json": randevu_chart_json,
+        "randevu_chart_data": randevu_chart_data,
+        "trend_chart_data": veriler["trend"],
     }
 
-    # Admin için detaylı veriler ve ek grafikler
     if request.user.is_staff:
-        lab_randevular = list(
-            Randevu.objects.values('cihaz__lab__isim')
-            .annotate(count=Count('id'))
-            .order_by('-count')
-        )
-        cihaz_randevular = list(
-            Randevu.objects.values('cihaz__isim')
-            .annotate(count=Count('id'))
-            .order_by('-count')[:10]
-        )
-        kullanicilar = list(Profil.objects.values('status').annotate(count=Count('id')))
-        en_aktif_kullanicilar = (
-            User.objects.annotate(randevu_count=Count('randevu'))
-            .select_related('profil')
-            .order_by('-randevu_count')[:10]
-        )
+        admin_veri = cache.get("booklab_istatistikler_admin")
+        if admin_veri is None:
+            lab_randevular = list(
+                Randevu.objects.values("cihaz__lab__isim")
+                .annotate(count=Count("id"))
+                .order_by("-count")
+            )
+            cihaz_randevular = list(
+                Randevu.objects.values("cihaz__isim")
+                .annotate(count=Count("id"))
+                .order_by("-count")[:10]
+            )
+            kullanicilar = list(Profil.objects.values("status").annotate(count=Count("id")))
+            en_aktif_kullanicilar = list(
+                User.objects.annotate(randevu_count=Count("randevu"))
+                .filter(randevu_count__gt=0)
+                .values("username", "first_name", "last_name", "randevu_count")
+                .order_by("-randevu_count")[:10]
+            )
+            admin_veri = {
+                "lab_randevular": lab_randevular,
+                "cihaz_randevular": cihaz_randevular,
+                "kullanicilar": kullanicilar,
+                "en_aktif_kullanicilar": en_aktif_kullanicilar,
+            }
+            cache.set("booklab_istatistikler_admin", admin_veri, 60)
 
-        veriler['admin'] = {
-            'lab_randevular': lab_randevular,
-            'cihaz_randevular': cihaz_randevular,
-            'kullanicilar': kullanicilar,
-            'en_aktif_kullanicilar': en_aktif_kullanicilar,
+        veriler["admin"] = admin_veri
+        context["lab_chart_data"] = {
+            "labels": [item["cihaz__lab__isim"] or "Diğer" for item in admin_veri["lab_randevular"]],
+            "data": [item["count"] for item in admin_veri["lab_randevular"]],
         }
-
-        # Lab dağılımı chart JSON
-        context['lab_chart_json'] = json.dumps({
-            'labels': [item['cihaz__lab__isim'] or 'Bilinmeyen' for item in lab_randevular],
-            'data': [item['count'] for item in lab_randevular],
-        })
-
-        # Cihaz top 10 chart JSON
-        context['cihaz_chart_json'] = json.dumps({
-            'labels': [item['cihaz__isim'] or 'Bilinmeyen' for item in cihaz_randevular],
-            'data': [item['count'] for item in cihaz_randevular],
-        })
+        context["cihaz_chart_data"] = {
+            "labels": [item["cihaz__isim"] or "Diğer" for item in admin_veri["cihaz_randevular"]],
+            "data": [item["count"] for item in admin_veri["cihaz_randevular"]],
+        }
 
     return render(request, "istatistikler.html", context)
