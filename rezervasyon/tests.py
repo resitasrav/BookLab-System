@@ -6,7 +6,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Cihaz, Laboratuvar, Randevu
+from .models import Ariza, Cihaz, Duyuru, Laboratuvar, Randevu
+from .ozel_gunler import ozel_gun_getir
 from .view_helpers import otomatik_geldi_isaretle, saat_yuvarla
 
 
@@ -225,3 +226,303 @@ class TopluRandevuTestleri(TestCase):
         })
         # Toplam 2 randevu: 1 önceden + 1 yeni (10:00-10:20); çakışan aralık atlandı
         self.assertEqual(Randevu.objects.filter(cihaz=self.cihaz, tarih=self.ileri).count(), 2)
+
+
+@override_settings(OZEL_GUN_OTOMATIK_CEK=False)
+class OzelGunTestleri(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="admin_ozel", password="x", is_staff=True, is_superuser=True
+        )
+        self.user = User.objects.create_user(username="ogrenci_ozel", password="x")
+
+    def test_sabit_milli_ve_anma_gunleri(self):
+        cumhuriyet = ozel_gun_getir(date(2026, 10, 29))
+        self.assertIsNotNone(cumhuriyet)
+        self.assertEqual(cumhuriyet["tema"], "bayram")
+
+        on_kasim = ozel_gun_getir(date(2026, 11, 10))
+        self.assertIsNotNone(on_kasim)
+        self.assertEqual(on_kasim["tema"], "anma")
+
+        normal = ozel_gun_getir(date(2026, 12, 27))
+        self.assertIsNone(normal)
+
+    def test_dini_bayram_yerel_yedek_calisir(self):
+        ramazan = ozel_gun_getir(date(2026, 3, 20))
+        self.assertIsNotNone(ramazan)
+        self.assertIn("Ramazan", ramazan["baslik"])
+
+        kurban = ozel_gun_getir(date(2026, 5, 27))
+        self.assertIsNotNone(kurban)
+        self.assertIn("Kurban", kurban["baslik"])
+
+    def test_staff_ozel_gun_onizleme_calisir(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get("/?ozel_gun_test=2026-10-29")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "29 Ekim Cumhuriyet Bayramı")
+
+        self.client.force_login(self.user)
+        resp_user = self.client.get("/?ozel_gun_test=2026-10-29")
+        self.assertEqual(resp_user.status_code, 200)
+        self.assertNotContains(resp_user, "Önizleme")
+
+
+class TakvimVeOptimizasyonTestleri(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="admin_cal", password="x", is_staff=True, is_superuser=True
+        )
+        self.user = User.objects.create_user(username="ogrenci_cal", password="x")
+        self.lab1 = Laboratuvar.objects.create(isim="Elektronik Lab")
+        self.lab2 = Laboratuvar.objects.create(isim="Mekanik Lab")
+        self.cihaz1 = Cihaz.objects.create(lab=self.lab1, isim="Osiloskop")
+        self.cihaz2 = Cihaz.objects.create(lab=self.lab2, isim="Torna")
+
+        Randevu.objects.create(
+            kullanici=self.user, cihaz=self.cihaz1, tarih=date(2026, 6, 10),
+            baslangic_saati=time(9, 0), bitis_saati=time(10, 0), durum=Randevu.ONAYLANDI,
+        )
+        Randevu.objects.create(
+            kullanici=self.user, cihaz=self.cihaz1, tarih=date(2026, 6, 11),
+            baslangic_saati=time(11, 0), bitis_saati=time(12, 0), durum=Randevu.GELDI,
+        )
+        Randevu.objects.create(
+            kullanici=self.user, cihaz=self.cihaz2, tarih=date(2026, 9, 15),
+            baslangic_saati=time(14, 0), bitis_saati=time(15, 0), durum=Randevu.ONAYLANDI,
+        )
+
+    def test_tum_events_api_tarih_ve_lab_filtreler(self):
+        self.client.force_login(self.user)
+        resp = self.client.get("/api/tum-randevular/?start=2026-06-01&end=2026-06-30")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(len(data), 2)
+
+        resp_lab = self.client.get(f"/api/tum-randevular/?lab={self.lab2.id}")
+        self.assertEqual(len(resp_lab.json()), 1)
+
+    def test_lab_events_api_geldi_rengi_ve_cihaz_filtresi(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(f"/api/lab/{self.lab1.id}/events/?start=2026-06-11&end=2026-06-11")
+        data = resp.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["color"], "#0f766e")
+
+    def test_randevu_al_json_dolu_saat_doner(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(f"/cihaz/{self.cihaz1.id}/?tarih=2026-06-10&format=json")
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        self.assertEqual(len(payload["randevular"]), 1)
+        self.assertEqual(payload["randevular"][0]["baslangic"], "09:00")
+
+    def test_ariza_bildir_genel_cihaz_olmadan_da_calisir(self):
+        # Cihaz olmayan senaryoda genel sistem arızası cihaz=None ile kaydedilmeli
+        self.client.force_login(self.user)
+        resp = self.client.post("/sorun-bildir/", {"aciklama": "Takvim filtre hatası"})
+        self.assertEqual(resp.status_code, 302)
+        ariza = Ariza.objects.filter(cihaz__isnull=True).first()
+        self.assertIsNotNone(ariza)
+        self.assertIn("Takvim filtre hatası", ariza.aciklama)
+
+    def test_toplu_onay_ajax_yaklasan_sayisini_doner(self):
+        gelecek = (timezone.localdate() + timedelta(days=5))
+        r1 = Randevu.objects.create(
+            kullanici=self.user, cihaz=self.cihaz1, tarih=gelecek,
+            baslangic_saati=time(10, 0), bitis_saati=time(11, 0), durum=Randevu.ONAYLANDI,
+        )
+        Randevu.objects.create(
+            kullanici=self.user, cihaz=self.cihaz2, tarih=gelecek,
+            baslangic_saati=time(12, 0), bitis_saati=time(13, 0), durum=Randevu.ONAYLANDI,
+        )
+        self.client.force_login(self.admin)
+        resp = self.client.post(
+            "/api/toplu-onay/",
+            data='{"ids": [' + str(r1.id) + '], "islem": "reddedildi"}',
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["updated"], 1)
+        self.assertEqual(body["yeni_yaklasan"], 1)
+
+    def test_tum_randevular_ic_ice_form_icermemeli(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get("/yonetim/tum-randevular/?ay_ara=2026-06&durum=onaylandi")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        # topluForm icinde baska <form> etiketi olmamali
+        start = html.index('id="topluForm"')
+        end = html.index('</form>', start)
+        self.assertNotIn("<form", html[start:end])
+
+
+class HizliYonetimTestleri(TestCase):
+    """Ana profil ve yönetim ekranlarındaki tek tık admin işlemleri."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="yonetici", password="x", is_staff=True, is_superuser=True
+        )
+        self.pasif_ogrenci = User.objects.create_user(
+            username="bekleyen", password="x", is_active=False
+        )
+        self.aktif_ogrenci = User.objects.create_user(
+            username="aktif_ogr", password="x", is_active=True
+        )
+        self.lab = Laboratuvar.objects.create(isim="Optik Lab")
+
+    def test_kullanici_onayla_ve_pasife_al(self):
+        self.client.force_login(self.admin)
+
+        # Onayla
+        resp = self.client.post(
+            reverse("kullanici_durum_degistir", args=[self.pasif_ogrenci.id]),
+            {"islem": "aktif"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.pasif_ogrenci.refresh_from_db()
+        self.assertTrue(self.pasif_ogrenci.is_active)
+        self.assertEqual(self.pasif_ogrenci.profil.status, "aktif_kullanici")
+
+        # Pasife al
+        resp2 = self.client.post(
+            reverse("kullanici_durum_degistir", args=[self.pasif_ogrenci.id]),
+            {"islem": "pasif"},
+        )
+        self.assertEqual(resp2.status_code, 302)
+        self.pasif_ogrenci.refresh_from_db()
+        self.assertFalse(self.pasif_ogrenci.is_active)
+        self.assertEqual(self.pasif_ogrenci.profil.status, "pasif_kullanici")
+
+    def test_yonetici_kendini_pasife_alamaz(self):
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse("kullanici_durum_degistir", args=[self.admin.id]),
+            {"islem": "pasif"},
+        )
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_normal_kullanici_yonetim_islemlerine_erisemez(self):
+        self.client.force_login(self.aktif_ogrenci)
+        resp = self.client.post(
+            reverse("cihaz_ekle"),
+            {"lab": self.lab.id, "isim": "Yetkisiz Cihaz"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(Cihaz.objects.filter(isim="Yetkisiz Cihaz").exists())
+
+    def test_cihaz_lab_duyuru_ekle_ve_ariza_coz(self):
+        self.client.force_login(self.admin)
+
+        # Lab ekle
+        self.client.post(reverse("lab_ekle"), {"isim": "Robotik Lab", "aciklama": "B blok"})
+        yeni_lab = Laboratuvar.objects.get(isim="Robotik Lab")
+
+        # Cihaz ekle
+        self.client.post(
+            reverse("cihaz_ekle"),
+            {"lab": yeni_lab.id, "isim": "Lazer Kesici", "aciklama": "60W", "aktif_mi": "on"},
+        )
+        self.assertTrue(Cihaz.objects.filter(lab=yeni_lab, isim="Lazer Kesici", aktif_mi=True).exists())
+
+        # Duyuru ekle & pasife al
+        self.client.post(reverse("duyuru_ekle"), {"baslik": "Bakım Duyurusu", "icerik": "Yarın kapalı"})
+        duyuru = Duyuru.objects.get(baslik="Bakım Duyurusu")
+        self.assertTrue(duyuru.aktif_mi)
+        self.client.post(reverse("duyuru_durum_degistir", args=[duyuru.id]))
+        duyuru.refresh_from_db()
+        self.assertFalse(duyuru.aktif_mi)
+
+        # Genel arızayı çöz
+        ariza = Ariza.objects.create(kullanici=self.aktif_ogrenci, cihaz=None, aciklama="Test sorunu")
+        self.client.post(reverse("ariza_coz", args=[ariza.id]))
+        ariza.refresh_from_db()
+        self.assertTrue(ariza.cozuldu_mu)
+
+    def test_ana_profilde_yonetici_hizli_panel_gorunur(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse("randevularim"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Hızlı Yönetim")
+        self.assertContains(resp, "bekleyen")
+
+        self.client.force_login(self.aktif_ogrenci)
+        resp_ogr = self.client.get(reverse("randevularim"))
+        self.assertEqual(resp_ogr.status_code, 200)
+        self.assertNotContains(resp_ogr, "Hızlı Yönetim")
+
+
+class RaporExportTestleri(TestCase):
+    """Kurumsal PDF (ReportLab) ve Excel (.xlsx) Türkçe karakter ve yapı testleri."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="resit_admin",
+            first_name="Reşit",
+            last_name="Çağılğüşö",
+            email="resit@ornek.edu.tr",
+            password="x",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.lab = Laboratuvar.objects.create(isim="Görüntü İşleme & Ölçüm Lab")
+        self.cihaz = Cihaz.objects.create(lab=self.lab, isim="Işın Ölçer Ş-200")
+        Randevu.objects.create(
+            kullanici=self.admin,
+            cihaz=self.cihaz,
+            tarih=date(2026, 6, 15),
+            baslangic_saati=time(9, 0),
+            bitis_saati=time(10, 30),
+            durum=Randevu.GELDI,
+        )
+
+    def test_pdf_raporu_turkce_karakterlerle_uretilir(self):
+        import io
+        from pypdf import PdfReader
+
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse("randevu_pdf_indir"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "application/pdf")
+        self.assertTrue(resp.content.startswith(b"%PDF"))
+
+        reader = PdfReader(io.BytesIO(resp.content))
+        metin = "\n".join(page.extract_text() or "" for page in reader.pages)
+        self.assertIn("Reşit", metin)
+        self.assertIn("Işın Ölçer Ş-200", metin)
+        self.assertIn("Görüntü İşleme", metin)
+        self.assertIn("Tamamlandı", metin)
+
+    def test_excel_xlsx_raporu_gecerli_ve_turkce_uyumlu(self):
+        import io
+        import zipfile
+
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse("randevu_excel_indir"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("spreadsheetml.sheet", resp["Content-Type"])
+
+        with zipfile.ZipFile(io.BytesIO(resp.content), "r") as zf:
+            names = zf.namelist()
+            self.assertIn("xl/worksheets/sheet1.xml", names)
+            self.assertIn("xl/worksheets/sheet2.xml", names)
+            sheet1 = zf.read("xl/worksheets/sheet1.xml").decode("utf-8")
+            sheet2 = zf.read("xl/worksheets/sheet2.xml").decode("utf-8")
+            self.assertIn("Reşit Çağılğüşö", sheet1)
+            self.assertIn("Işın Ölçer Ş-200", sheet1)
+            self.assertIn("Tamamlandı (Geldi)", sheet1)
+            self.assertIn("Toplam Randevu", sheet2)
+
+    def test_yonetim_tum_randevular_pdf_ve_xlsx_export(self):
+        self.client.force_login(self.admin)
+        r_pdf = self.client.get(reverse("tum_randevular_export") + "?format=pdf&ay_ara=2026-06")
+        self.assertEqual(r_pdf.status_code, 200)
+        self.assertTrue(r_pdf.content.startswith(b"%PDF"))
+
+        r_xlsx = self.client.get(reverse("tum_randevular_export") + "?format=xlsx&ay_ara=2026-06")
+        self.assertEqual(r_xlsx.status_code, 200)
+        self.assertIn("spreadsheetml.sheet", r_xlsx["Content-Type"])
