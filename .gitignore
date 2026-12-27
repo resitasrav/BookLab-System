@@ -36,6 +36,7 @@ staticfiles/
 # =========================
 .vscode/
 .idea/
+.ipynb_checkpoints/
 *.swp
 *.swo
 
@@ -48,4 +49,13 @@ Thumbs.db
 # =========================
 # Claude Analiz Notları (yerel, push edilmez)
 # =========================
-CLAUDE_NOTES.md
+CLAUDE_NOTES.md
+
+# =========================
+# Graphify (yerel bilgi grafiği & ajan kural/workflow dosyaları)
+# =========================
+graphify-out/
+.graphify*
+.agents/rules/graphify.md
+.agents/workflows/graphify.md
+
