@@ -209,6 +209,8 @@ AUTHENTICATION_BACKENDS = [
 # Sane defaults for local development; adjust for production (HTTPS) as needed.
 CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SAMESITE = "Lax"
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+PASSWORD_RESET_TIMEOUT = 3600
 
 # Django messages.error -> Bootstrap 5 alert-danger eşlemesi
 MESSAGE_TAGS = {
@@ -231,6 +233,7 @@ if not DEBUG:
 # 9. UYGULAMA-SPESİFİK AYARLAR
 # ========================================================
 
+APP_VERSION = "2.0.0"
 MAX_RANDEVU_SAATI = 24
 IPTAL_MIN_SURE_SAAT = 0
 EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA = 10

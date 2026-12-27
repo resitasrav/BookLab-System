@@ -4,15 +4,16 @@
 
 ### Laboratuvar Rezervasyon ve Yönetim Sistemi
 
+[![Version](https://img.shields.io/badge/Version-v2.0.0-0f766e?style=for-the-badge)](docs/09_changelog.md)
 [![Python](https://img.shields.io/badge/Python-3.13.13-blue?style=for-the-badge&logo=python)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2.11-green?style=for-the-badge&logo=django)](https://www.djangoproject.com/)
-[![SQLite](https://img.shields.io/badge/Database-SQLite-lightgrey?style=for-the-badge&logo=sqlite)](https://www.sqlite.org/)
+[![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL-lightgrey?style=for-the-badge&logo=sqlite)](https://www.sqlite.org/)
 
 <img src="screenshots/BookLab_start.png" width="900" alt="BookLab Ana Ekran">
 
-**BookLab**, üniversite laboratuvarlarında cihaz bazlı randevu, kullanıcı doğrulama, yönetici onayı, arıza bildirimi ve takvim takibi için geliştirilmiş Django tabanlı özel bir laboratuvar yönetim uygulamasıdır.
+**BookLab**, üniversite laboratuvarlarında cihaz bazlı randevu, kullanıcı doğrulama, yönetici onayı, anlık topluluk iletişimi, arıza bildirimi, kurumsal raporlama ve takvim takibi için geliştirilmiş Django tabanlı laboratuvar yönetim platformudur.
 
-[Canlı Demo](https://booklabtr.duckdns.org/) | [Dokümantasyon](docs/README.md) | [Yerel Kurulum](docs/10_local_setup.md)
+[Canlı Demo](https://booklabtr.duckdns.org/) | [Dokümantasyon](docs/README.md) | [Sürüm Notları (v2.0.0)](docs/09_changelog.md) | [Yerel Kurulum](docs/10_local_setup.md)
 
 </div>
 
@@ -20,88 +21,83 @@
 
 ## Proje Özeti
 
-BookLab, öğrencilerin ve yetkili personelin laboratuvar kaynaklarını kontrollü şekilde kullanmasını sağlar. Sistem özellikle cihaz bazlı randevu akışına, e-posta doğrulamasına, yönetici onayına ve randevu çakışma kontrolüne odaklanır.
+BookLab, öğrencilerin ve yetkili personelin laboratuvar kaynaklarını kontrollü, hızlı ve şeffaf biçimde kullanmasını sağlar. Sistem düşük bütçeli sunucularda bile yüksek kararlılıkla çalışacak şekilde tasarlanmıştır.
 
 Ana hedefler:
 
-- Laboratuvar ve cihaz kullanımını tek merkezden yönetmek
-- Kullanıcı kayıtlarını e-posta doğrulaması ve admin onayı ile güvenceye almak
-- Cihaz bazlı randevu çakışmalarını engellemek
-- Arıza, bakım ve pasif cihaz takibini kolaylaştırmak
-- Öğrenci ve yönetici ekranlarını daha kurumsal, sade ve sürdürülebilir hale getirmek
+- Laboratuvar, cihaz ve kullanım kılavuzlarını tek merkezden yönetmek
+- Kullanıcı kayıtlarını e-posta doğrulaması ve yönetici onayı ile güvenceye almak
+- 10 dakikalık slot disiplini ve cihaz bazlı çakışma engeliyle kesintisiz rezervasyon sunmak
+- Kullanıcılar arası anlık genel bilgi paylaşımı ve yöneticiden kullanıcıya doğrudan sistem içi bildirim sağlamak
+- Kurumsal Türkçe uyumlu PDF/Excel raporlama ve analitik istatistikler üretmek
 
 ---
 
-## Öne Çıkan Özellikler
+## Öne Çıkan Özellikler (v2.0.0)
 
-### Güvenlik ve Kullanıcı Akışı
+### Güvenlik, Gizlilik ve Kimlik Akışı
 
-- Kullanıcı kaydı sonrası 6 haneli e-posta doğrulama kodu
-- E-posta doğrulansa bile admin onayı gelene kadar pasif hesap
-- Profil e-posta değişikliğinde yeni adrese tekrar doğrulama kodu
-- Şifre sıfırlama ve şifre değiştirme akışları
-- Kritik işlemlerde POST ve CSRF koruması
+- Modern, 6 temayla uyumlu giriş, kayıt, e-posta doğrulama ve şifre sıfırlama ekranları
+- Kayıt sonrası 6 haneli e-posta doğrulama kodu (10 dk geçerli, gerçek zamanlı kalan süre) ve yönetici onay süreci
+- Profil e-posta değişikliğinde yeni adrese doğrulama kodu
+- Misafir kullanıcılara iç laboratuvar verilerinin gizlenmesi, kurumsal tanıtım ve GitHub iş birliği alanı
+- Kritik işlemlerde POST, CSRF ve Open Redirect korumaları; ters vekil (proxy) HTTPS uyumlu şifre sıfırlama
 
-### Randevu Yönetimi
+### Randevu, Takvim ve Laboratuvar Yönetimi
 
-- Laboratuvar ve cihaz bazlı randevu alma
-- Aynı cihaz için saat aralığı çakışma kontrolü
-- Onay bekliyor, onaylandı, geldi, gelmedi, reddedildi ve iptal durumları
-- Kullanıcı randevu geçmişi ve PDF raporu
-- Genel takvim ve laboratuvar bazlı takvim ekranları
+- 10 dakikalık dilimlere yuvarlanan otomatik onaylı tekli randevu (`randevu_al`)
+- 24 saati 2 sütunlu kompakt ızgarada sunan toplu randevu (`O(S + K)` interval sweep + tek `bulk_create`)
+- 48 saat geçmiş onaylı randevuların otomatik `geldi` işaretlenmesi (10 dk önbellekli throttle + `manage.py otomatik_geldi`)
+- Genel takvim ve laboratuvar bazlı FullCalendar ekranları (tarih aralığı ve lab/cihaz filtreli API)
+- Laboratuvar fotoğrafı ve kullanım kılavuzu (`.pdf`, `.docx`, `.txt`, `.md`) yükleme/görüntüleme
 
-### Yönetim Paneli
+### İletişim, Duyuru ve Kişiselleştirme
 
-- Kullanıcı onay/pasif/aktif yönetimi
-- Randevu onay, reddetme ve yoklama işlemleri
-- Arızalı cihaz takibi ve cihazı pasife/aktife alma
-- Duyuru yönetimi
-- Toplu randevu işlemleri ve CSV dışa aktarma
+- **6 Kişisel Tema:** Lacivert Kurumsal, Bordo Kırmızı, Orman Yeşili, Kehribar Toprak, Koyu Gece ve Koyu Zümrüt
+- **Açılır-Kapanır Duyuru Paneli:** Kapatıldığında yer kaplamaz; yeni duyuru yayınlandığında kırmızı nabız noktası, `N yeni` rozeti ve tıklanabilir bildirim şeridi düşer; görseller Lightbox ile büyütülür
+- **Anlık Genel Sohbet:** Giriş yapmış kullanıcılar arası bilgi paylaşımı, çevrimiçi kullanıcı sayısı, delta-polling (`?after_id=`), 2 sn spam koruması ve yönetici moderasyonu
+- **Yönetici → Kullanıcı Sistem İçi Mesaj:** Yönetici profilinden tek kullanıcıya veya tüm aktif kullanıcılara sistem içi anlık bildirimli mesaj ve okundu takibi
+- **Özel Günler Modülü:** Milli ve dini bayramlarda otomatik kurumsal kutlama/anma mesajları
 
----
+### Analitik, Raporlama, SEO ve Performans
 
-## Güncel Teknik Yapı
-
-Proje Django MVT mimarisi üzerinde çalışır. Son düzenlemelerle büyük dosyalar konu bazlı modüllere ayrılmıştır.
-
-### Backend
-
-- Python 3.13.13
-- Django 5.2.11
-- SQLite geliştirme veritabanı
-- Django Jazzmin admin arayüzü
-- WhiteNoise statik dosya servisi
-- xhtml2pdf / ReportLab PDF üretimi
-
-### Frontend
-
-- Bootstrap 5
-- Bootstrap Icons
-- FullCalendar
-- Chart.js
-- Merkezi CSS yapısı:
-  - `static/css/booklab-base.css`
-  - `static/css/booklab-corporate.css`
-  - `static/css/pages/*.css`
-
-### Modüler Kod Yapısı
-
-- `rezervasyon/views.py`: uyumluluk kapısı
-- `rezervasyon/views_auth.py`: giriş, kayıt, doğrulama, şifre sıfırlama
-- `rezervasyon/views_randevu.py`: randevu alma, iptal, PDF, randevularım
-- `rezervasyon/views_management.py`: yönetim paneli ve toplu işlemler
-- `rezervasyon/views_calendar.py`: takvim ve event API'leri
-- `rezervasyon/views_profile.py`: profil ve e-posta değişikliği
-- `rezervasyon/view_helpers.py`: ortak doğrulama ve çakışma yardımcıları
-- `rezervasyon/admin.py`: admin modül yükleyici
-- `rezervasyon/admin_*.py`: konu bazlı admin sınıfları
-- `rezervasyon/admin_helpers.py`: admin aksiyonları ve yardımcıları
+- Kurumsal analitik grafikler (`Chart.js`, tek sorgulu `aggregate` + 60 sn önbellek)
+- ReportLab tabanlı tam Türkçe uyumlu kurumsal PDF ve saf Python OpenXML `.xlsx` Excel dışa aktarma (5000 satır RAM korumalı)
+- SEO hazır: `robots.txt`, `sitemap.xml`, Google Search Console doğrulama, Open Graph ve Schema.org JSON-LD
+- Düşük bütçeli sunucu optimizasyonları: bileşik B-Tree DB indeksleri, SQLite WAL modu, Pillow otomatik görsel sıkıştırma (`1280px`), toplu mailde SMTP bağlantı havuzu
 
 ---
 
-## Kurulum
+## Modüler Teknik Yapı
 
-Windows için önerilen kurulum Python 3.13.13 ile yapılmalıdır. MSYS Python kullanımı `cryptography` gibi paketlerde derleme sorunlarına yol açabilir.
+### Backend (`rezervasyon/`)
+
+- `views.py`: uyumluluk kapısı
+- `views_auth.py`: giriş, kayıt, e-posta doğrulama, şifre sıfırlama
+- `views_public.py`: ana sayfa, laboratuvar detay, önbellekli istatistikler
+- `views_randevu.py`: tekli randevu, iptal, profil, PDF/Excel indirme
+- `views_management.py`: yönetim paneli, yoklama, toplu randevu, cihaz/lab/duyuru/arıza işlemleri
+- `views_messaging.py`: yönetici→kullanıcı sistem içi mesajları ve anlık genel sohbet API'leri
+- `views_calendar.py`: FullCalendar görünümleri ve tarih filtreli JSON event API'leri
+- `views_profile.py`: profil ve e-posta değişikliği doğrulama
+- `views_seo.py`: `robots.txt`, `sitemap.xml`, Google doğrulama
+- `export_reports.py`: ReportLab PDF ve OpenXML `.xlsx` rapor motoru
+- `image_utils.py`: Pillow EXIF düzeltmeli otomatik görsel sıkıştırma
+- `ozel_gunler.py`: sabit ve dini özel gün takvimi
+- `view_helpers.py`: doğrulama kodu, `araliklari_birlestir`, çakışma kontrolü ve throttled `otomatik_geldi_isaretle`
+- `admin.py` / `admin_*.py` / `admin_helpers.py`: modüler Django Jazzmin admin yapısı
+
+### Frontend (`static/`)
+
+- `static/css/booklab-base.css`, `booklab-corporate.css`, `booklab-themes.css`, `booklab-chat.css`
+- `static/css/pages/*.css` (modern `auth-modern.css` dahil)
+- `static/js/booklab-chat.js`: sıfır bağımlılıklı, XSS korumalı, delta-poll tabanlı sohbet ve gelen kutusu motoru
+
+---
+
+## Kurulum ve Hızlı Başlatma
+
+Windows için önerilen kurulum Python 3.13.13 ile yapılmalıdır:
 
 ```powershell
 git clone https://github.com/resitasrav/BookLab-System.git
@@ -117,19 +113,15 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Uygulama:
+Kurulum sonrasında Windows'ta tek tıkla başlatmak için kök dizindeki `baslat.bat` dosyasını çalıştırabilirsiniz.
 
-```text
-http://127.0.0.1:8000/
-```
-
-Detaylı yerel kurulum notları için: [docs/10_local_setup.md](docs/10_local_setup.md)
+Detaylı yerel kurulum notları: [docs/10_local_setup.md](docs/10_local_setup.md)
 
 ---
 
 ## Ortam Değişkenleri
 
-`.env.example` dosyasını `.env` olarak kopyalayıp kendi değerlerinle doldur:
+`.env.example` dosyasını `.env` olarak kopyalayıp değerlerinizi girin:
 
 ```env
 SECRET_KEY=change-me
@@ -139,33 +131,33 @@ EMAIL_HOST_PASSWORD=your-google-app-password
 DEFAULT_FROM_EMAIL=BookLab <your-gmail@example.com>
 ```
 
-Eski `EMAIL_USER` ve `EMAIL_PASS` isimleri de geriye dönük uyumluluk için desteklenir.
-
 ---
 
 ## Doğrulama Komutları
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py test -v 2
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Son doğrulama sonucu:
+Güncel doğrulama durumu (`v2.0.0`):
 
-- `manage.py check`: başarılı
-- `manage.py test`: 5 test başarılı
-- `runserver`: `http://127.0.0.1:8000/` HTTP 200
+- `manage.py check`: 0 sorun
+- `manage.py test`: **44/44 test başarılı**
+- Statik/canlı denetim: tüm şablonlar, JS sözdizimi, yetki sınırları, PDF/Excel/JSON API'ler doğrulandı
 
 ---
 
 ## Dokümantasyon
 
 - [Dokümantasyon Merkezi](docs/README.md)
+- [Sürüm Notları (Changelog)](docs/09_changelog.md)
 - [Başlangıç Kılavuzu](docs/01_getting_started.md)
 - [Kullanıcı Kılavuzu](docs/02_user_guide.md)
 - [Yönetici Rehberi](docs/03_admin_guide.md)
 - [API ve Backend](docs/04_api_docs.md)
+- [Veritabanı Yapısı](docs/05_database.md)
 - [Mimari](docs/06_architecture.md)
 - [Geliştirici Rehberi](docs/07_dev_guide.md)
 - [Refactor Notları](docs/11_refactor_notes.md)
@@ -174,4 +166,4 @@ Son doğrulama sonucu:
 
 ## Not
 
-Bu proje **REŞİT ASRAV** tarafından özel laboratuvar randevu kurallarına göre geliştirilimiş ve şekillendirilmiştir. Bazı iş kuralları genel rezervasyon sistemlerinden farklı olabilir; bu kurallar bilinçli olarak korunmuştur.
+Bu proje **REŞİT ASRAV** tarafından özel laboratuvar randevu kurallarına göre geliştirilmiş ve şekillendirilmiştir. Bazı iş kuralları (otomatik onay, yalnızca cihaz bazlı çakışma, 48 saat kuralı) bilinçli olarak korunmuştur.
