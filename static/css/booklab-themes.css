@@ -448,6 +448,18 @@ html[data-theme="forest-dark"] .bg-white {
     color: var(--bl-ink) !important;
 }
 
+html[data-theme="obsidian"] #bulkBar,
+html[data-theme="forest-dark"] #bulkBar {
+    background: rgba(127, 29, 29, 0.28);
+    border-color: rgba(248, 113, 113, 0.38);
+    color: var(--bl-ink);
+}
+
+html[data-theme="obsidian"] #bulkBar .text-dark,
+html[data-theme="forest-dark"] #bulkBar .text-dark {
+    color: var(--bl-ink) !important;
+}
+
 html[data-theme="obsidian"] .border,
 html[data-theme="forest-dark"] .border,
 html[data-theme="obsidian"] .border-top,
