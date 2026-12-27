@@ -206,10 +206,10 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                 <label class="form-label small fw-semibold mb-1" for="booklab-language">Dil / Language</label>
-                                <select class="form-select form-select-sm" id="booklab-language" name="language" onchange="this.form.submit()">
+                                <select class="form-select form-select-sm" id="booklab-language" name="language" onchange="this.form.elements.next.value=this.options[this.selectedIndex].dataset.next; this.form.submit()">
                                     {% get_available_languages as available_languages %}
                                     {% for language_code, language_name in available_languages %}
-                                    <option value="{{ language_code }}" {% if language_code == CURRENT_LANGUAGE %}selected{% endif %}>{{ language_name }}</option>
+                                    <option value="{{ language_code }}" data-next="{% if language_code == 'en' and CURRENT_LANGUAGE != 'en' %}/en{{ request.get_full_path }}{% elif language_code == 'en' %}{{ request.get_full_path }}{% elif CURRENT_LANGUAGE == 'en' %}{{ request.get_full_path|slice:'3:' }}{% else %}{{ request.get_full_path }}{% endif %}" {% if language_code == CURRENT_LANGUAGE %}selected{% endif %}>{{ language_name }}</option>
                                     {% endfor %}
                                 </select>
                             </form>
