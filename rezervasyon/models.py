@@ -95,12 +95,13 @@ class Randevu(models.Model):
         return f"{self.kullanici.username} - {self.cihaz.isim} - {self.tarih}"
 
     def clean(self):
-        if self.durum != self.IPTAL:
-            # Çakışma kontrolü
+        # Çakışma kontrolü yalnız aktif yer kaplayan durumlarda yapılır;
+        # iptal/red/gelmedi güncellemeleri mevcut başka bir kayıtla takılmaz.
+        if self.durum in [self.ONAY_BEKLENIYOR, self.ONAYLANDI, self.GELDI]:
             cakisma_var_mi = Randevu.objects.filter(
-                cihaz=self.cihaz, 
-                tarih=self.tarih, 
-                durum__in=[self.ONAY_BEKLENIYOR, self.ONAYLANDI, self.GELDI]
+                cihaz=self.cihaz,
+                tarih=self.tarih,
+                durum__in=[self.ONAY_BEKLENIYOR, self.ONAYLANDI, self.GELDI],
             ).exclude(pk=self.pk)
 
             cakisma = cakisma_var_mi.filter(
@@ -180,7 +181,13 @@ def create_or_save_user_profile(sender, instance, created, **kwargs):
 # 5. Arıza Bildirimi
 class Ariza(models.Model):
     kullanici = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name="Bildiren Kişi")
-    cihaz = models.ForeignKey(Cihaz, on_delete=models.CASCADE, verbose_name="Arızalı Cihaz")
+    cihaz = models.ForeignKey(
+        Cihaz,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        verbose_name="Arızalı Cihaz",
+    )
     aciklama = models.TextField(verbose_name="Arıza Açıklaması")
     cozuldu_mu = models.BooleanField(default=False, verbose_name="Çözüldü mü?")
     tarih = models.DateTimeField(auto_now_add=True, verbose_name="Bildirim Tarihi")
@@ -191,7 +198,8 @@ class Ariza(models.Model):
         ordering = ["-tarih"]
     
     def __str__(self):
-        return f"Arıza: {self.cihaz.isim} - {self.kullanici.username}"
+        hedef = self.cihaz.isim if self.cihaz else "Genel Sistem"
+        return f"Arıza: {hedef} - {self.kullanici.username}"
         
 
 # 6. Duyurular

@@ -98,6 +98,7 @@ urlpatterns = [
     # ========================================================
     path("randevularim/", views.randevularim, name="randevularim"),
     path("randevularim/pdf-indir/", views.randevu_pdf_indir, name="randevu_pdf_indir"),
+    path("randevularim/excel-indir/", views.randevu_excel_indir, name="randevu_excel_indir"),
     path("iptal/<int:randevu_id>/", views.randevu_iptal, name="randevu_iptal"),
     path("profil-duzenle/", views.profil_duzenle, name="profil_duzenle"),
     path("profil/email-dogrula/", views.email_degisim_dogrulama, name="email_degisim_dogrulama"),
@@ -107,8 +108,15 @@ urlpatterns = [
     # Günlük Yoklama (modüler — kaldırmak için bu satırı + view'ı + template'i sil)
     path("yonetim/yoklama/", views.gunluk_yoklama, name="gunluk_yoklama"),
     path("yonetim/kullanicilar/", views.kullanici_listesi, name="kullanici_listesi"),
+    path("yonetim/kullanici-durum/<int:user_id>/", views.kullanici_durum_degistir, name="kullanici_durum_degistir"),
     path("yonetim/arizali-cihazlar/", views.arizali_cihaz_listesi, name="arizali_cihaz_listesi"),
+    path("yonetim/cihaz-ekle/", views.cihaz_ekle, name="cihaz_ekle"),
+    path("yonetim/lab-ekle/", views.lab_ekle, name="lab_ekle"),
+    path("yonetim/ariza-coz/<int:ariza_id>/", views.ariza_coz, name="ariza_coz"),
+    path("yonetim/duyuru-ekle/", views.duyuru_ekle, name="duyuru_ekle"),
+    path("yonetim/duyuru-durum/<int:duyuru_id>/", views.duyuru_durum_degistir, name="duyuru_durum_degistir"),
     path("yonetim/tum-randevular/", views.tum_randevular, name="tum_randevular"),
+    path("yonetim/tum-randevular/disa-aktar/", views.tum_randevular_export, name="tum_randevular_export"),
     path("yonetim/toplu-randevu/", views.toplu_randevu, name="toplu_randevu"),
     path("durum-degis/<int:randevu_id>/<str:yeni_durum>/", views.durum_guncelle, name="durum_guncelle"),
     path("yonetim/toplu-islem/", views.toplu_islem, name="toplu_islem"),

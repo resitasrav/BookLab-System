@@ -5,51 +5,47 @@ import json
 import logging
 from datetime import datetime, timedelta
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import EmailMultiAlternatives
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
-from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
-from django.utils.encoding import force_bytes
-from django.utils.html import strip_tags
-from django.utils.http import urlsafe_base64_encode, url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from django.db.models import Count as _Count
 
-from .forms import (
-    KullaniciGuncellemeFormu,
-    ProfilGuncellemeFormu,
-    ArizaFormu,
-    KayitFormu,
-    EmailOrUsernameAuthenticationForm,
-)
-from .models import Laboratuvar, Cihaz, Randevu, Profil, Duyuru, Ariza
-from .utils import render_to_pdf
+from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
+from .forms import ArizaFormu
+from .models import Laboratuvar, Cihaz, Randevu, Profil, Ariza, Duyuru
 from .view_helpers import (
-    EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA,
-    IPTAL_MIN_SURE_SAAT,
     SLOT_DAKIKA,
-    dogrulama_kodu_uret,
-    kod_suresi_doldu_mu,
-    dogrulama_maili_gonder,
     check_overlap,
     otomatik_geldi_isaretle,
 )
-from django.urls import reverse
 
 logger = logging.getLogger(__name__)
+
+
+def _badge_cache_temizle():
+    cache.delete("badge_sayaclari")
+
+
+def _guvenli_donus(request, fallback="egitmen_paneli"):
+    """POST 'next' veya HTTP_REFERER hedefini Open Redirect korumasindan gecirerek yonlendirir."""
+    for aday in (request.POST.get("next"), request.META.get("HTTP_REFERER")):
+        if aday and url_has_allowed_host_and_scheme(
+            url=aday,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(aday)
+    return redirect(fallback)
 
 # TURKCE ARAMA: yonetim paneli, admin islemleri, ariza, toplu islem
 @staff_member_required
@@ -92,25 +88,28 @@ def egitmen_paneli(request):
     # Lab grafiği: seçili aya göre filtreli randevu sayısı
     if yil and ay:
         labs = Laboratuvar.objects.annotate(
-            randevu_sayisi=_Count(
+            randevu_sayisi=Count(
                 'cihaz__randevu',
                 filter=Q(cihaz__randevu__tarih__year=yil, cihaz__randevu__tarih__month=ay)
             )
         )
     else:
-        labs = Laboratuvar.objects.annotate(randevu_sayisi=_Count('cihaz__randevu'))
+        labs = Laboratuvar.objects.annotate(randevu_sayisi=Count('cihaz__randevu'))
 
     # Tüm randevular (ay filtreli sayım için)
     tum_randevular = Randevu.objects.all()
 
     # Yaklaşan randevular: bugün ve sonrası, onaylı/işlem bekleyen randevular.
-    # Otomatik onay nedeniyle bunlar genelde "onaylandı" durumundadır; yönetici
-    # buradan geldi/gelmedi/iptal işlemlerini yapabilir. (Ay filtresinden bağımsız.)
-    bugun = timezone.now().date()
-    yaklasan_randevular_qs = Randevu.objects.filter(
-        durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI],
-        tarih__gte=bugun,
-    ).order_by("tarih", "baslangic_saati")
+    bugun = timezone.localdate()
+    yaklasan_randevular_qs = (
+        Randevu.objects
+        .filter(
+            durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI],
+            tarih__gte=bugun,
+        )
+        .select_related("kullanici", "cihaz__lab")
+        .order_by("tarih", "baslangic_saati")
+    )
 
     # Ay filtrelemesini yalnızca özet sayıma uygula
     if yil and ay:
@@ -128,7 +127,7 @@ def egitmen_paneli(request):
         top_lab_entry = (
             ay_randevular
             .values('cihaz__lab_id')
-            .annotate(lab_count=_Count('id'))
+            .annotate(lab_count=Count('id'))
             .order_by('-lab_count')
             .first()
         )
@@ -143,7 +142,7 @@ def egitmen_paneli(request):
                 ay_randevular
                 .filter(cihaz__lab_id=top_lab_id)
                 .values('kullanici_id')
-                .annotate(booking_count=_Count('id'))
+                .annotate(booking_count=Count('id'))
                 .order_by('-booking_count')[:10]
             )
 
@@ -211,25 +210,39 @@ def toplu_randevu(request):
     Oluşturulan randevular doğrudan ONAYLANDI durumundadır.
     """
     yonetici_mi = request.user.is_staff
-    cihazlar = Cihaz.objects.filter(aktif_mi=True).select_related('lab').order_by('lab__isim', 'isim')
+    secili_lab_id = (request.GET.get('lab') or '').strip()
+    cihazlar_qs = Cihaz.objects.filter(aktif_mi=True).select_related('lab').order_by('lab__isim', 'isim')
+    if secili_lab_id.isdigit():
+        cihazlar = cihazlar_qs.filter(lab_id=int(secili_lab_id))
+        if not cihazlar.exists():
+            cihazlar = cihazlar_qs
+            secili_lab_id = ''
+    else:
+        cihazlar = cihazlar_qs
+        secili_lab_id = ''
+
     # Kullanıcı listesini yalnızca yöneticiye yükle (gereksiz veri çekme).
     kullanicilar = User.objects.filter(is_active=True).order_by('first_name', 'username') if yonetici_mi else []
 
     secili_cihaz_id = request.POST.get('cihaz') or request.GET.get('cihaz') or ''
+    if not secili_cihaz_id and secili_lab_id:
+        ilk_cihaz = cihazlar.first()
+        if ilk_cihaz:
+            secili_cihaz_id = str(ilk_cihaz.id)
     # Normal kullanıcıda hedef her zaman kendisidir.
     if yonetici_mi:
         secili_kullanici_id = request.POST.get('kullanici') or request.GET.get('kullanici') or ''
     else:
         secili_kullanici_id = str(request.user.id)
-    tarih_str = request.POST.get('tarih') or request.GET.get('tarih') or ''
+    tarih_str = (request.POST.get('tarih') or request.GET.get('tarih') or '').strip()[:10]
 
-    bugun = timezone.now().date()
+    bugun = timezone.localdate()
     try:
         secili_tarih = datetime.strptime(tarih_str, "%Y-%m-%d").date() if tarih_str else bugun
     except ValueError:
         secili_tarih = bugun
 
-    secili_cihaz = Cihaz.objects.filter(id=secili_cihaz_id).first() if secili_cihaz_id else None
+    secili_cihaz = Cihaz.objects.select_related('lab').filter(id=secili_cihaz_id).first() if secili_cihaz_id else None
 
     # --- POST: seçili slotlardan randevuları oluştur ---
     if request.method == 'POST' and secili_cihaz:
@@ -276,12 +289,13 @@ def toplu_randevu(request):
                 olusturulan += 1
 
         if olusturulan:
-            mesaj = f"✅ {olusturulan} randevu oluşturuldu ve onaylandı."
+            _badge_cache_temizle()
+            mesaj = f"{olusturulan} randevu oluşturuldu ve onaylandı."
             if atlanan:
                 mesaj += f" ({atlanan} aralık dolu/geçmiş/geçersiz olduğu için atlandı.)"
             messages.success(request, mesaj)
         else:
-            messages.error(request, "⚠️ Randevu oluşturulamadı: aralık seçilmedi ya da seçilenlerin tamamı dolu/geçmiş.")
+            messages.error(request, "Randevu oluşturulamadı: aralık seçilmedi ya da seçilenlerin tamamı dolu/geçmiş.")
 
         geri = f"{reverse('toplu_randevu')}?cihaz={secili_cihaz.id}&tarih={secili_tarih.isoformat()}&kullanici={secili_kullanici_id}"
         return redirect(geri)
@@ -319,12 +333,21 @@ def toplu_randevu(request):
                 'pasif': dolu or gecmis or son_blok,
             })
             cur = bitis_dt
-        saat_gruplari = [{'saat': k, 'slotlar': v} for k, v in saat_map.items()]
+        saat_gruplari = [
+            {
+                'saat': k,
+                'saat_int': int(k),
+                'gece_mi': int(k) < 8 or int(k) >= 20,
+                'slotlar': v,
+            }
+            for k, v in saat_map.items()
+        ]
 
     context = {
         'yonetici_mi': yonetici_mi,
         'cihazlar': cihazlar,
         'kullanicilar': kullanicilar,
+        'secili_lab_id': secili_lab_id,
         'secili_cihaz': secili_cihaz,
         'secili_cihaz_id': str(secili_cihaz_id),
         'secili_kullanici_id': str(secili_kullanici_id),
@@ -344,6 +367,7 @@ def durum_guncelle(request, randevu_id, yeni_durum):
         return redirect(request.POST.get("next") or "egitmen_paneli")
     r = get_object_or_404(Randevu, id=randevu_id)
     r.durum = yeni_durum; r.onaylayan_admin = request.user; r.save()
+    _badge_cache_temizle()
     hedef = request.POST.get("next")
     if hedef and url_has_allowed_host_and_scheme(hedef, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(hedef)
@@ -358,7 +382,9 @@ def ariza_bildir(request, cihaz_id):
         form = ArizaFormu(request.POST)
         if form.is_valid():
             ariza = form.save(commit=False); ariza.kullanici = request.user; ariza.cihaz = cihaz; ariza.save()
-            messages.warning(request, "⚠️ Arıza bildirimi alındı."); return redirect("lab_detay", lab_id=cihaz.lab.id)
+            _badge_cache_temizle()
+            messages.warning(request, "Arıza bildirimi kaydedildi.")
+            return redirect("lab_detay", lab_id=cihaz.lab.id)
     return render(request, "ariza_bildir.html", {"form": ArizaFormu(), "cihaz": cihaz})
 
 # ============================================================
@@ -367,42 +393,191 @@ def ariza_bildir(request, cihaz_id):
 
 @staff_member_required
 def kullanici_listesi(request):
-    # select_related('user') ile template'teki profil.user.* erişimi N+1 olmaktan çıkar.
-    kullanicilar = Profil.objects.select_related('user').order_by('-id')
+    tum_profiller = Profil.objects.select_related('user')
+    bekleyen_sayisi = tum_profiller.filter(user__is_active=False).count()
+    aktif_sayisi = tum_profiller.filter(user__is_active=True).count()
 
-    # Arama parametresini URL'den yakala (?q=...)
+    kullanicilar = tum_profiller.order_by('user__is_active', '-id')
+
     query = request.GET.get('q', '').strip()
+    durum = request.GET.get('durum', '').strip()
+
+    if durum == 'bekleyen':
+        kullanicilar = kullanicilar.filter(user__is_active=False)
+    elif durum == 'aktif':
+        kullanicilar = kullanicilar.filter(user__is_active=True)
+    else:
+        durum = ''
 
     if query:
         kullanicilar = kullanicilar.filter(
             Q(user__first_name__icontains=query) |
             Q(user__last_name__icontains=query) |
-            Q(user__username__icontains=query)
+            Q(user__username__icontains=query) |
+            Q(user__email__icontains=query)
         ).distinct()
 
-    # Büyük kullanıcı listelerini sayfalara böl (RAM/CPU dostu).
     toplam_kullanici = kullanicilar.count()
     paginator = Paginator(kullanicilar, 25)
     sayfa = paginator.get_page(request.GET.get('sayfa'))
 
     return render(request, "yonetim_kullanicilar.html", {
-        "kullanicilar": sayfa,          # iterasyon + sayfa nesnesi
+        "kullanicilar": sayfa,
         "toplam_kullanici": toplam_kullanici,
-        "search_q": query  # Arama kutusunda kelimenin kalması için geri gönderiyoruz
+        "bekleyen_sayisi": bekleyen_sayisi,
+        "aktif_sayisi": aktif_sayisi,
+        "search_q": query,
+        "search_durum": durum,
     })
+
+
+@staff_member_required
+@require_POST
+def kullanici_durum_degistir(request, user_id):
+    """Kullanıcıyı ana arayüzden tek tıkla onaylar (aktif) veya pasife alır."""
+    hedef = get_object_or_404(User, id=user_id)
+    islem = (request.POST.get("islem") or "").strip()
+
+    # İstenen hedef durum: açıkça belirtilmezse tersine çevir
+    aktif_olsun = (islem == "aktif") if islem in ("aktif", "pasif") else (not hedef.is_active)
+
+    if not aktif_olsun:
+        if hedef.id == request.user.id:
+            messages.error(request, "Kendi hesabınızı pasife alamazsınız.")
+            return _guvenli_donus(request, "kullanici_listesi")
+        if hedef.is_superuser and not request.user.is_superuser:
+            messages.error(request, "Süper yönetici hesabını pasife alma yetkiniz yok.")
+            return _guvenli_donus(request, "kullanici_listesi")
+        if hedef.is_superuser and User.objects.filter(is_superuser=True, is_active=True).count() <= 1:
+            messages.error(request, "Sistemdeki son aktif süper yönetici pasife alınamaz.")
+            return _guvenli_donus(request, "kullanici_listesi")
+
+    hedef.is_active = aktif_olsun
+    hedef.save(update_fields=["is_active"])
+    profil, _ = Profil.objects.get_or_create(user=hedef)
+    profil.status = "aktif_kullanici" if aktif_olsun else "pasif_kullanici"
+    profil.save(update_fields=["status"])
+
+    _badge_cache_temizle()
+    ad = hedef.get_full_name() or hedef.username
+    if aktif_olsun:
+        messages.success(request, f"{ad} hesabı onaylandı ve aktif edildi.")
+    else:
+        messages.warning(request, f"{ad} hesabı pasife alındı.")
+    return _guvenli_donus(request, "kullanici_listesi")
+
 
 @staff_member_required
 def arizali_cihaz_listesi(request):
-    """
-    Tüm cihazları listeler. Arızalı (pasif) olanları en üstte gösterir.
-    """
-    # aktif_mi False (0) olanlar, True (1) olanlardan önce gelir (order_by yükselen sıra)
-    # select_related('lab') ile template'teki cihaz.lab.isim erişimi N+1 olmaktan çıkar.
-    cihazlar = Cihaz.objects.select_related('lab').order_by('aktif_mi', 'isim')
+    """Tüm cihazları, açık arıza bildirimlerini ve hızlı ekleme araçlarını listeler."""
+    cihazlar = Cihaz.objects.select_related('lab').order_by('aktif_mi', 'lab__isim', 'isim')
+    laboratuvarlar = Laboratuvar.objects.all().order_by('isim')
+    acik_arizalar = (
+        Ariza.objects
+        .filter(cozuldu_mu=False)
+        .select_related('cihaz__lab', 'kullanici')
+        .order_by('-tarih')
+    )
 
     return render(request, "yonetim_arizali_cihazlar.html", {
-        "cihazlar": cihazlar
+        "cihazlar": cihazlar,
+        "laboratuvarlar": laboratuvarlar,
+        "acik_arizalar": acik_arizalar,
     })
+
+
+@staff_member_required
+@require_POST
+def cihaz_ekle(request):
+    """Ana arayüzden hızlı yeni cihaz ekleme."""
+    lab_id = (request.POST.get("lab") or "").strip()
+    isim = (request.POST.get("isim") or "").strip()
+    aciklama = (request.POST.get("aciklama") or "").strip()
+    aktif_mi = request.POST.get("aktif_mi", "on") in ("on", "true", "1", "yes")
+    resim = request.FILES.get("resim")
+
+    if not lab_id.isdigit() or not isim:
+        messages.error(request, "Lütfen laboratuvar seçin ve cihaz adını girin.")
+        return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+    lab = get_object_or_404(Laboratuvar, id=int(lab_id))
+    Cihaz.objects.create(
+        lab=lab,
+        isim=isim,
+        aciklama=aciklama,
+        aktif_mi=aktif_mi,
+        resim=resim,
+    )
+    _badge_cache_temizle()
+    messages.success(request, f"'{isim}' cihazı {lab.isim} laboratuvarına eklendi.")
+    return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+
+@staff_member_required
+@require_POST
+def lab_ekle(request):
+    """Ana arayüzden hızlı yeni laboratuvar ekleme."""
+    isim = (request.POST.get("isim") or "").strip()
+    aciklama = (request.POST.get("aciklama") or "").strip()
+    if not isim:
+        messages.error(request, "Laboratuvar adı boş bırakılamaz.")
+        return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+    Laboratuvar.objects.create(isim=isim, aciklama=aciklama)
+    messages.success(request, f"'{isim}' laboratuvarı oluşturuldu.")
+    return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+
+@staff_member_required
+@require_POST
+def ariza_coz(request, ariza_id):
+    """Açık bir arıza veya genel sistem bildirimi kaydını çözüldü olarak kapatır."""
+    ariza = get_object_or_404(Ariza, id=ariza_id)
+    ariza.cozuldu_mu = True
+    ariza.save(update_fields=["cozuldu_mu"])
+    _badge_cache_temizle()
+    hedef = ariza.cihaz.isim if ariza.cihaz else "Genel sistem"
+    messages.success(request, f"{hedef} bildirimi çözüldü olarak işaretlendi.")
+    return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+
+@staff_member_required
+@require_POST
+def duyuru_ekle(request):
+    """Ana arayüzden hızlı yeni duyuru yayınlama."""
+    baslik = (request.POST.get("baslik") or "").strip()
+    icerik = (request.POST.get("icerik") or "").strip()
+    kapatilabilir_mi = request.POST.get("kapatilabilir_mi") in ("on", "true", "1", "yes")
+    gorsel = request.FILES.get("gorsel")
+
+    if not baslik:
+        messages.error(request, "Duyuru başlığı boş bırakılamaz.")
+        return _guvenli_donus(request, "randevularim")
+
+    Duyuru.objects.create(
+        baslik=baslik,
+        icerik=icerik,
+        gorsel=gorsel,
+        kapatilabilir_mi=kapatilabilir_mi,
+        aktif_mi=True,
+    )
+    messages.success(request, f"'{baslik}' duyurusu yayınlandı.")
+    return _guvenli_donus(request, "randevularim")
+
+
+@staff_member_required
+@require_POST
+def duyuru_durum_degistir(request, duyuru_id):
+    """Duyuruyu yayına alır veya yayından kaldırır."""
+    duyuru = get_object_or_404(Duyuru, id=duyuru_id)
+    duyuru.aktif_mi = not duyuru.aktif_mi
+    duyuru.save(update_fields=["aktif_mi"])
+    if duyuru.aktif_mi:
+        messages.success(request, f"'{duyuru.baslik}' duyurusu yayına alındı.")
+    else:
+        messages.warning(request, f"'{duyuru.baslik}' duyurusu yayından kaldırıldı.")
+    return _guvenli_donus(request, "randevularim")
+
 
 @staff_member_required
 @require_POST
@@ -418,22 +593,18 @@ def cihaz_durum_degistir(request, cihaz_id):
             aciklama="Cihaz yönetim paneli üzerinden manuel olarak pasife alındı.",
             cozuldu_mu=False
         )
-        messages.warning(request, f"⚠️ {cihaz.isim} pasife alındı ve arıza kaydı oluşturuldu.")
+        messages.warning(request, f"{cihaz.isim} pasife alındı ve arıza kaydı oluşturuldu.")
     else:
         cihaz.aktif_mi = True
         cihaz.ariza_set.filter(cozuldu_mu=False).update(cozuldu_mu=True)
-        messages.success(request, f"✅ {cihaz.isim} aktif edildi, açık arızalar çözüldü olarak işaretlendi.")
+        messages.success(request, f"{cihaz.isim} aktif edildi, açık arızalar çözüldü olarak işaretlendi.")
 
     cihaz.save()
-    return redirect('arizali_cihaz_listesi')
+    _badge_cache_temizle()
+    return _guvenli_donus(request, 'arizali_cihaz_listesi')
 
-@staff_member_required
-def tum_randevular(request):
-    # 48 saat geçmiş onaylı randevuları otomatik "geldi" yap (lazy senkron)
-    otomatik_geldi_isaretle()
-
-    # select_related ile template'teki kullanici / cihaz / cihaz.lab erişimi
-    # N+1 olmaktan çıkar (tek JOIN'li sorgu).
+def _tum_randevular_filtrele(request):
+    """tum_randevular ve disa aktarim endpoint'leri icin ortak filtre mantigi."""
     randevular = (
         Randevu.objects
         .select_related('kullanici', 'cihaz__lab')
@@ -443,11 +614,12 @@ def tum_randevular(request):
     q     = request.GET.get('q', '').strip()
     cihaz = request.GET.get('cihaz', '').strip()
     lab   = request.GET.get('lab', '').strip()
-    
-    # Ay bazlı filtreleme, varsayılan olarak şu anki ayı gösterir
+    durum = request.GET.get('durum', '').strip()
+    gecerli_durumlar = dict(Randevu.DURUM_SECENEKLERI)
+
     ay_ara = request.GET.get('ay_ara')
     if ay_ara is None:
-        ay_ara = timezone.now().strftime('%Y-%m')
+        ay_ara = timezone.localdate().strftime('%Y-%m')
 
     if q:
         randevular = randevular.filter(
@@ -459,7 +631,11 @@ def tum_randevular(request):
         randevular = randevular.filter(cihaz__isim__icontains=cihaz)
     if lab:
         randevular = randevular.filter(cihaz__lab__isim__icontains=lab)
-    
+    if durum in gecerli_durumlar:
+        randevular = randevular.filter(durum=durum)
+    else:
+        durum = ''
+
     if ay_ara:
         try:
             yil, ay = ay_ara.split('-')
@@ -467,20 +643,75 @@ def tum_randevular(request):
         except ValueError:
             pass
 
-    # Büyük randevu listelerini sayfalara böl (RAM/CPU dostu).
+    return randevular, {
+        "q": q,
+        "cihaz": cihaz,
+        "lab": lab,
+        "durum": durum,
+        "ay_ara": ay_ara,
+        "durum_etiket": gecerli_durumlar.get(durum, ""),
+    }
+
+
+@staff_member_required
+def tum_randevular(request):
+    # 48 saat geçmiş onaylı randevuları otomatik "geldi" yap (lazy senkron)
+    otomatik_geldi_isaretle()
+
+    randevular, filtre = _tum_randevular_filtrele(request)
     toplam_kayit = randevular.count()
     paginator = Paginator(randevular, 50)
     sayfa = paginator.get_page(request.GET.get('sayfa'))
 
     context = {
-        "randevular":   sayfa,          # iterasyon + sayfa nesnesi
+        "randevular":   sayfa,
         "toplam_kayit": toplam_kayit,
-        "search_q":     q,
-        "search_cihaz": cihaz,
-        "search_lab":   lab,
-        "search_ay":    ay_ara,
+        "search_q":     filtre["q"],
+        "search_cihaz": filtre["cihaz"],
+        "search_lab":   filtre["lab"],
+        "search_ay":    filtre["ay_ara"],
+        "search_durum": filtre["durum"],
+        "durum_secenekleri": Randevu.DURUM_SECENEKLERI,
     }
     return render(request, "tum_randevular.html", context)
+
+
+@staff_member_required
+def tum_randevular_export(request):
+    """Filtrelenmiş randevu kayıtlarını kurumsal PDF veya Excel (.xlsx) olarak indirir."""
+    otomatik_geldi_isaretle()
+    randevular, filtre = _tum_randevular_filtrele(request)
+    parcalar = []
+    if filtre["ay_ara"]:
+        parcalar.append(f"Dönem: {filtre['ay_ara']}")
+    if filtre["lab"]:
+        parcalar.append(f"Lab: {filtre['lab']}")
+    if filtre["cihaz"]:
+        parcalar.append(f"Cihaz: {filtre['cihaz']}")
+    if filtre["durum_etiket"]:
+        parcalar.append(f"Durum: {filtre['durum_etiket']}")
+    if filtre["q"]:
+        parcalar.append(f"Arama: {filtre['q']}")
+    donem_etiket = " · ".join(parcalar) if parcalar else "Tüm Kayıtlar"
+
+    tarih_damga = timezone.localdate().strftime("%Y%m%d")
+    fmt = (request.GET.get("format") or "xlsx").lower()
+    if fmt == "pdf":
+        return randevu_pdf_olustur(
+            randevular,
+            rapor_baslik="YÖNETİM RANDEVU RAPORU",
+            kullanici=request.user,
+            donem_etiket=donem_etiket,
+            yonetim_modu=True,
+            filename=f"BookLab_Yonetim_Randevular_{tarih_damga}.pdf",
+        )
+    return randevu_excel_olustur(
+        randevular,
+        rapor_baslik="BookLab — Yönetim Randevu Raporu",
+        kullanici=request.user,
+        donem_etiket=donem_etiket,
+        filename=f"BookLab_Yonetim_Randevular_{tarih_damga}.xlsx",
+    )
 
 
 
@@ -501,30 +732,30 @@ def toplu_islem(request):
     }
 
     if islem not in gecerli_islemler or not secilen_ids:
-        messages.error(request, "\u274c Geçersiz işlem veya seçim yapılmadı.")
+        messages.error(request, "Geçersiz işlem veya seçim yapılmadı.")
         return redirect('tum_randevular')
 
     guncellenen = Randevu.objects.filter(id__in=secilen_ids).update(
         durum=gecerli_islemler[islem],
         onaylayan_admin=request.user
     )
+    _badge_cache_temizle()
     islem_adi = {'onaylandi': 'Onaylandı', 'reddedildi': 'Reddedildi',
                  'geldi': 'Geldi olarak işaretlendi', 'gelmedi': 'Gelmedi olarak işaretlendi'}
-    messages.success(request, f"\u2705 {guncellenen} randevu \u2192 {islem_adi[islem]}.")
+    messages.success(request, f"{guncellenen} randevu güncellendi ({islem_adi[islem]}).")
     return redirect('tum_randevular')
 
 
 @staff_member_required
 def toplu_onay_ajax(request):
     """Dashboard için AJAX toplu onay/red endpoint'i. JSON döner."""
-    import json as _json
     if request.method != 'POST':
         return JsonResponse({'error': 'Yalnızca POST kabul edilir.'}, status=405)
     try:
-        data = _json.loads(request.body)
+        data = json.loads(request.body)
         ids   = [int(i) for i in data.get('ids', [])]
         islem = data.get('islem', '')
-    except (ValueError, KeyError):
+    except (ValueError, KeyError, json.JSONDecodeError):
         return JsonResponse({'error': 'Geçersiz veri.'}, status=400)
 
     gecerli = {'onaylandi', 'reddedildi'}
@@ -537,32 +768,37 @@ def toplu_onay_ajax(request):
             onaylayan_admin=request.user
         )
 
+    _badge_cache_temizle()
+    bugun = timezone.localdate()
+    yeni_yaklasan = Randevu.objects.filter(
+        durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI],
+        tarih__gte=bugun,
+    ).count()
     yeni_bekleyen = Randevu.objects.filter(durum=Randevu.ONAY_BEKLENIYOR).count()
-    return JsonResponse({'updated': guncellenen, 'yeni_bekleyen': yeni_bekleyen})
+    return JsonResponse({
+        'updated': guncellenen,
+        'yeni_yaklasan': yeni_yaklasan,
+        'yeni_bekleyen': yeni_bekleyen,
+    })
+
+
 @login_required
+@require_POST
 def ariza_bildir_genel(request):
-    if request.method == 'POST':
-        aciklama = request.POST.get('aciklama')
-        # Sistemde bildirim atanacak bir cihaz bulalım
-        cihaz = Cihaz.objects.first() 
-        
-        if cihaz:
-            Ariza.objects.create(
-                cihaz=cihaz,
-                kullanici=request.user,
-                aciklama=f"[GENEL SİSTEM SORUNU]: {aciklama}",
-                cozuldu_mu=False
-            )
-            messages.success(request, "Sorun bildiriminiz yöneticiye iletildi.")
-        else:
-            messages.error(request, "Sistemde kayıtlı cihaz bulunamadığı için bildirim yapılamadı.")
+    aciklama = (request.POST.get('aciklama') or '').strip()
+    if aciklama:
+        Ariza.objects.create(
+            cihaz=None,
+            kullanici=request.user,
+            aciklama=f"[GENEL SİSTEM SORUNU]: {aciklama}",
+            cozuldu_mu=False,
+        )
+        _badge_cache_temizle()
+        messages.success(request, "Sorun bildiriminiz yöneticiye iletildi.")
+    else:
+        messages.error(request, "Lütfen sorun açıklamasını boş bırakmayınız.")
 
-    # ============================================================
-    # GÜVENLİ REDIRECT KONTROLÜ (Open Redirect Koruması)
-    # ============================================================
     hedef_url = request.META.get('HTTP_REFERER')
-
-    # Eğer HTTP_REFERER dolu gelmişse, adresin bizim sunucumuzda kaldığını doğrula
     if hedef_url:
         is_safe = url_has_allowed_host_and_scheme(
             url=hedef_url,
@@ -571,9 +807,7 @@ def ariza_bildir_genel(request):
         )
         if is_safe:
             return redirect(hedef_url)
-            
-    # Eğer referer yoksa, manipüle edilmişse veya dış bir siteyi işaret ediyorsa
-    # kullanıcıyı her zaman güvenli bir şekilde ana sayfaya gönder
+
     return redirect('anasayfa')
 # ============================================================
 #ŞİFRE SIFIRLAMA GÖRÜNÜMLERİ

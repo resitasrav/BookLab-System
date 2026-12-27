@@ -61,39 +61,37 @@ def safe_redirect(request, fallback="/"):
 # GLOBAL ACTION FUNCTIONS
 # ============================================================
 
-@admin.action(description="📥 Excel (CSV) İndir")
+@admin.action(description="Excel (.xlsx) İndir")
 def excel_indir(modeladmin, request, queryset):
-    """Seçili satırları CSV olarak dışa aktarır"""
-    try:
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="rapor.csv"'
-        response.write(u'\ufeff'.encode('utf8'))
-        
-        writer = csv.writer(response, delimiter=';')
-        writer.writerow(["Kullanıcı", "Cihaz", "Tarih", "Saat Aralığı", "Durum"])
-        
-        for obj in queryset:
-            user = getattr(obj, "kullanici", None)
-            if user:
-                full_name = f"{getattr(user, 'first_name', '')} {getattr(user, 'last_name', '')}".strip()
-                if not full_name:
-                    full_name = getattr(user, 'username', '-')
-            else:
-                full_name = "-"
+    """Seçili satırları kurumsal tasarımlı, Türkçe uyumlu .xlsx dosyası olarak dışa aktarır."""
+    from .export_reports import randevu_excel_olustur
+    from .models import Randevu
 
-            writer.writerow([
-                full_name,
-                getattr(obj, "cihaz", "-"),
-                getattr(obj, "tarih", "-"),
-                f"{getattr(obj, 'baslangic_saati', '')}-{getattr(obj, 'bitis_saati', '')}",
-                obj.get_durum_display() if hasattr(obj, "get_durum_display") else "-"
-            ])
-        
-        logger.info(f"CSV Export: {request.user.username} - {queryset.count()} kayıt")
+    try:
+        if queryset.model is Randevu:
+            qs = queryset.select_related("kullanici", "cihaz__lab")
+            logger.info(f"Excel Export (Randevu): {request.user.username} - {qs.count()} kayıt")
+            return randevu_excel_olustur(
+                qs,
+                rapor_baslik="BookLab — Seçili Randevular Raporu",
+                kullanici=request.user,
+                donem_etiket="Admin Seçimi",
+                filename="BookLab_Secili_Randevular.xlsx",
+            )
+
+        # Randevu dışı modeller için güvenli UTF-8 BOM CSV yedeği
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="BookLab_rapor.csv"'
+        response.write(u'\ufeff'.encode('utf8'))
+        writer = csv.writer(response, delimiter=';')
+        writer.writerow(["ID", "Kayıt"])
+        for obj in queryset:
+            writer.writerow([obj.pk, str(obj)])
         return response
     except Exception as e:
-        logger.error(f"CSV Export Hatası: {str(e)}")
-        return response
+        logger.error(f"Excel Export Hatası: {str(e)}")
+        messages.error(request, f"Dışa aktarım sırasında hata oluştu: {e}")
+        return safe_redirect(request)
 
 @admin.action(description="📧 Bilgilendirme Maili Gönder")
 def mail_gonder(modeladmin, request, queryset):

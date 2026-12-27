@@ -98,10 +98,11 @@ class ArizaAdmin(admin.ModelAdmin):
             a = get_object_or_404(Ariza, pk=pk)
             a.cozuldu_mu = True
             a.save()
-            messages.success(request, f"✅ {a.cihaz.isim} ÇÖZÜLDÜ!")
-            logger.info(f"Arıza Çözüldü: {a.cihaz.isim} - {request.user.username}")
+            hedef = a.cihaz.isim if a.cihaz else "Genel Sistem"
+            messages.success(request, f"{hedef} arızası çözüldü olarak işaretlendi.")
+            logger.info(f"Arıza Çözüldü: {hedef} - {request.user.username}")
         except Exception as e:
-            messages.error(request, f"❌ Hata: {str(e)}")
+            messages.error(request, f"Hata: {str(e)}")
         return safe_redirect(request)
 
     def geri(self, request, pk):
@@ -110,10 +111,11 @@ class ArizaAdmin(admin.ModelAdmin):
             a = get_object_or_404(Ariza, pk=pk)
             a.cozuldu_mu = False
             a.save()
-            messages.warning(request, f"🔴 {a.cihaz.isim} arızası YENİDEN AÇILDI.")
-            logger.info(f"Arıza Yeniden Açıldı: {a.cihaz.isim} - {request.user.username}")
+            hedef = a.cihaz.isim if a.cihaz else "Genel Sistem"
+            messages.warning(request, f"{hedef} arızası yeniden açıldı.")
+            logger.info(f"Arıza Yeniden Açıldı: {hedef} - {request.user.username}")
         except Exception as e:
-            messages.error(request, f"❌ Hata: {str(e)}")
+            messages.error(request, f"Hata: {str(e)}")
         return safe_redirect(request)
 
 # ============================================================

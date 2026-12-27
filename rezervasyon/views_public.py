@@ -3,76 +3,117 @@
 
 import json
 import logging
-from datetime import datetime, timedelta
-import json as json_lib
+from datetime import datetime
 
-from django.conf import settings
-from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import EmailMultiAlternatives
-from django.core.serializers.json import DjangoJSONEncoder
-from django.db import transaction
 from django.db.models import Count, Q
-from django.http import JsonResponse
-from django.shortcuts import render, get_object_or_404, redirect
-from django.template.loader import render_to_string
+from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
-from django.utils.encoding import force_bytes
-from django.utils.html import strip_tags
-from django.utils.http import urlsafe_base64_encode, url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
 
-from .forms import (
-    KullaniciGuncellemeFormu,
-    ProfilGuncellemeFormu,
-    ArizaFormu,
-    KayitFormu,
-    EmailOrUsernameAuthenticationForm,
-)
 from .models import Laboratuvar, Cihaz, Randevu, Profil, Duyuru, Ariza
-from .utils import render_to_pdf
-from .view_helpers import (
-    EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA,
-    IPTAL_MIN_SURE_SAAT,
-    dogrulama_kodu_uret,
-    kod_suresi_doldu_mu,
-    dogrulama_maili_gonder,
-    check_overlap,
-)
+from .ozel_gunler import ozel_gun_getir
 
 logger = logging.getLogger(__name__)
 
-# TURKCE ARAMA: ana sayfa, laboratuvar detay, duyuru
+
+# TURKCE ARAMA: ana sayfa, laboratuvar detay, duyuru, ozel gun
 def anasayfa(request):
-    labs = Laboratuvar.objects.all()
+    labs = (
+        Laboratuvar.objects
+        .annotate(
+            toplam_cihaz=Count("cihaz", distinct=True),
+            aktif_cihaz=Count("cihaz", filter=Q(cihaz__aktif_mi=True), distinct=True),
+        )
+        .order_by("isim")
+    )
     duyurular = Duyuru.objects.filter(aktif_mi=True).order_by("-tarih")
+    bugun = timezone.localdate()
+
+    # Özel gün kontrolü (yöneticiler ?ozel_gun_test=YYYY-MM-DD ile önizleme yapabilir)
+    test_tarih = None
+    if request.user.is_authenticated and request.user.is_staff:
+        test_str = (request.GET.get("ozel_gun_test") or "").strip()[:10]
+        if test_str:
+            try:
+                test_tarih = datetime.strptime(test_str, "%Y-%m-%d").date()
+            except ValueError:
+                test_tarih = None
+    ozel_gun = ozel_gun_getir(test_tarih)
 
     context = {
-        "labs": labs, 
+        "labs": labs,
         "duyurular": duyurular,
-        "bugun": timezone.now().date() # tarih bazlı filtreleme 
+        "bugun": bugun,
+        "ozel_gun": ozel_gun,
+        "ozel_gun_onizleme": bool(test_tarih),
     }
 
     if request.user.is_authenticated:
-        aktif_sorgu = Randevu.objects.filter(
-            kullanici=request.user,
-            tarih__gte=timezone.now().date(),
-            durum__in=[Randevu.ONAYLANDI, Randevu.ONAY_BEKLENIYOR]
+        simdi_yerel = timezone.localtime()
+        aktif_sorgu = (
+            Randevu.objects
+            .filter(
+                kullanici=request.user,
+                durum__in=[Randevu.ONAYLANDI, Randevu.ONAY_BEKLENIYOR],
+            )
+            .filter(
+                Q(tarih__gt=bugun)
+                | Q(tarih=bugun, bitis_saati__gt=simdi_yerel.time())
+            )
+            .select_related("cihaz__lab")
+            .order_by("tarih", "baslangic_saati")
         )
         context["aktif_randevu_sayisi"] = aktif_sorgu.count()
-        context["siradaki_randevu"] = aktif_sorgu.order_by("tarih", "baslangic_saati").first()
+        context["siradaki_randevu"] = aktif_sorgu.first()
 
     return render(request, "index.html", context)
+
 
 @login_required
 def lab_detay(request, lab_id):
     secilen_lab = get_object_or_404(Laboratuvar, id=lab_id)
-    cihaz_listesi = Cihaz.objects.filter(lab=secilen_lab)
-    return render(request, "lab_detay.html", {"lab": secilen_lab, "cihazlar": cihaz_listesi})
+    simdi = timezone.localtime()
+    bugun = simdi.date()
+    simdi_saat = simdi.time()
+
+    cihaz_listesi = list(
+        Cihaz.objects
+        .filter(lab=secilen_lab)
+        .annotate(
+            bugun_randevu_sayisi=Count(
+                "randevu",
+                filter=Q(
+                    randevu__tarih=bugun,
+                    randevu__durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI, Randevu.GELDI],
+                ),
+            )
+        )
+        .order_by("-aktif_mi", "isim")
+    )
+
+    kullanimdaki_idler = set(
+        Randevu.objects
+        .filter(
+            cihaz__lab=secilen_lab,
+            tarih=bugun,
+            durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI, Randevu.GELDI],
+            baslangic_saati__lte=simdi_saat,
+            bitis_saati__gt=simdi_saat,
+        )
+        .values_list("cihaz_id", flat=True)
+    )
+    for cihaz in cihaz_listesi:
+        cihaz.su_an_kullanimda = cihaz.id in kullanimdaki_idler
+
+    return render(
+        request,
+        "lab_detay.html",
+        {
+            "lab": secilen_lab,
+            "cihazlar": cihaz_listesi,
+        },
+    )
 
 
 # ========================================================
@@ -151,10 +192,10 @@ def istatistikler(request):
     r = veriler['randevu']
 
     # Randevu durum chart'ı için JSON (herkese açık)
-    randevu_chart_json = json_lib.dumps({
+    randevu_chart_json = json.dumps({
         'labels': ['Onaylanan', 'Onay Bekleyen', 'Tamamlanan', 'İptal'],
         'data': [r['onaylanan'], r['onay_bekleme'], r['tamamlanan'], r['iptal']],
-        'colors': ['#198754', '#ffc107', '#0dcaf0', '#dc3545'],
+        'colors': ['#1e4d7b', '#b7791f', '#0f766e', '#b42318'],
     })
 
     context = {
@@ -190,13 +231,13 @@ def istatistikler(request):
         }
 
         # Lab dağılımı chart JSON
-        context['lab_chart_json'] = json_lib.dumps({
+        context['lab_chart_json'] = json.dumps({
             'labels': [item['cihaz__lab__isim'] or 'Bilinmeyen' for item in lab_randevular],
             'data': [item['count'] for item in lab_randevular],
         })
 
         # Cihaz top 10 chart JSON
-        context['cihaz_chart_json'] = json_lib.dumps({
+        context['cihaz_chart_json'] = json.dumps({
             'labels': [item['cihaz__isim'] or 'Bilinmeyen' for item in cihaz_randevular],
             'data': [item['count'] for item in cihaz_randevular],
         })

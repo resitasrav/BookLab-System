@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 import os
 from decouple import config  # pip install python-decouple
+from django.contrib.messages import constants as message_constants
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -205,6 +206,22 @@ AUTHENTICATION_BACKENDS = [
 CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SAMESITE = "Lax"
 
+# Django messages.error -> Bootstrap 5 alert-danger eşlemesi
+MESSAGE_TAGS = {
+    message_constants.DEBUG: "secondary",
+    message_constants.INFO: "info",
+    message_constants.SUCCESS: "success",
+    message_constants.WARNING: "warning",
+    message_constants.ERROR: "danger",
+}
+
+# Production güvenlik sertleştirmeleri (DEBUG=False iken devreye girer)
+if not DEBUG:
+    SESSION_COOKIE_SECURE = config("SESSION_COOKIE_SECURE", default=True, cast=bool)
+    CSRF_COOKIE_SECURE = config("CSRF_COOKIE_SECURE", default=True, cast=bool)
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = "DENY"
+
 
 # ========================================================
 # 9. UYGULAMA-SPESİFİK AYARLAR
@@ -213,6 +230,7 @@ SESSION_COOKIE_SAMESITE = "Lax"
 MAX_RANDEVU_SAATI = 24
 IPTAL_MIN_SURE_SAAT = 0
 EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA = 10
+OZEL_GUN_OTOMATIK_CEK = config("OZEL_GUN_OTOMATIK_CEK", default=True, cast=bool)
 #OKUL_MAIL_UZANTISI = "@ogr.btu.edu.tr"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
