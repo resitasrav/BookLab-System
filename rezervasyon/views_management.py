@@ -513,19 +513,77 @@ def cihaz_ekle(request):
     return _guvenli_donus(request, "arizali_cihaz_listesi")
 
 
+IZINLI_KILAVUZ_UZANTILARI = {".pdf", ".doc", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _kilavuz_uzanti_gecerli_mi(dosya):
+    if not dosya:
+        return True
+    ad = (getattr(dosya, "name", "") or "").lower()
+    return any(ad.endswith(ext) for ext in IZINLI_KILAVUZ_UZANTILARI)
+
+
 @staff_member_required
 @require_POST
 def lab_ekle(request):
-    """Ana arayüzden hızlı yeni laboratuvar ekleme."""
+    """Ana arayüzden hızlı yeni laboratuvar ekleme (opsiyonel fotoğraf ve kullanım kılavuzu ile)."""
     isim = (request.POST.get("isim") or "").strip()
     aciklama = (request.POST.get("aciklama") or "").strip()
+    resim = request.FILES.get("resim")
+    kilavuz = request.FILES.get("kullanim_kilavuzu")
+
     if not isim:
         messages.error(request, "Laboratuvar adı boş bırakılamaz.")
         return _guvenli_donus(request, "arizali_cihaz_listesi")
 
-    Laboratuvar.objects.create(isim=isim, aciklama=aciklama)
+    if not _kilavuz_uzanti_gecerli_mi(kilavuz):
+        messages.error(request, "Kullanım kılavuzu için yalnızca PDF, Word (DOC/DOCX), TXT veya görsel dosyaları yüklenebilir.")
+        return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+    Laboratuvar.objects.create(
+        isim=isim,
+        aciklama=aciklama,
+        resim=resim,
+        kullanim_kilavuzu=kilavuz,
+    )
     messages.success(request, f"'{isim}' laboratuvarı oluşturuldu.")
     return _guvenli_donus(request, "arizali_cihaz_listesi")
+
+
+@staff_member_required
+@require_POST
+def lab_guncelle(request, lab_id):
+    """Mevcut laboratuvarın bilgilerini, fotoğrafını veya kullanım kılavuzunu günceller."""
+    lab = get_object_or_404(Laboratuvar, id=lab_id)
+    isim = (request.POST.get("isim") or "").strip()
+    aciklama = (request.POST.get("aciklama") or "").strip()
+    resim = request.FILES.get("resim")
+    kilavuz = request.FILES.get("kullanim_kilavuzu")
+
+    if isim:
+        lab.isim = isim
+    lab.aciklama = aciklama
+
+    fallback_url = reverse("lab_detay", args=[lab.id])
+    if not _kilavuz_uzanti_gecerli_mi(kilavuz):
+        messages.error(request, "Kullanım kılavuzu için yalnızca PDF, Word (DOC/DOCX), TXT veya görsel dosyaları yüklenebilir.")
+        return _guvenli_donus(request, fallback_url)
+
+    if request.POST.get("resim_kaldir") == "on" and lab.resim:
+        lab.resim.delete(save=False)
+        lab.resim = None
+    if resim:
+        lab.resim = resim
+
+    if request.POST.get("kilavuz_kaldir") == "on" and lab.kullanim_kilavuzu:
+        lab.kullanim_kilavuzu.delete(save=False)
+        lab.kullanim_kilavuzu = None
+    if kilavuz:
+        lab.kullanim_kilavuzu = kilavuz
+
+    lab.save()
+    messages.success(request, f"'{lab.isim}' laboratuvar bilgileri güncellendi.")
+    return _guvenli_donus(request, fallback_url)
 
 
 @staff_member_required

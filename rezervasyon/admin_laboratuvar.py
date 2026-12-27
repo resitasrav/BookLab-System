@@ -45,8 +45,25 @@ logger = logging.getLogger('admin_operations')
 # TURKCE ARAMA: laboratuvar admin, cihaz admin, cihaz durum islemleri
 @admin.register(Laboratuvar)
 class LaboratuvarAdmin(admin.ModelAdmin):
-    list_display = ("isim", "cihaz_sayisi", "cihaz_durumu")
+    list_display = ("isim", "cihaz_sayisi", "cihaz_durumu", "ekler_durumu")
     search_fields = ("isim",)
+    fieldsets = (
+        ("Laboratuvar Bilgileri", {
+            "fields": ("isim", "aciklama"),
+        }),
+        ("Fotoğraf & Kullanım Kılavuzu", {
+            "fields": ("resim", "kullanim_kilavuzu"),
+        }),
+    )
+
+    def ekler_durumu(self, obj):
+        parcalar = []
+        if obj.resim:
+            parcalar.append("Fotoğraf")
+        if obj.kullanim_kilavuzu:
+            parcalar.append("Kılavuz")
+        return ", ".join(parcalar) if parcalar else "-"
+    ekler_durumu.short_description = "Medya / Kılavuz"
     
     def cihaz_sayisi(self, obj):
         """Laboratuardaki toplam cihaz sayısı"""

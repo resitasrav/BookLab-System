@@ -23,6 +23,7 @@ from .views_management import (
     cihaz_durum_degistir,
     cihaz_ekle,
     lab_ekle,
+    lab_guncelle,
     ariza_coz,
     duyuru_ekle,
     duyuru_durum_degistir,

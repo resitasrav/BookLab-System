@@ -526,3 +526,37 @@ class RaporExportTestleri(TestCase):
         r_xlsx = self.client.get(reverse("tum_randevular_export") + "?format=xlsx&ay_ara=2026-06")
         self.assertEqual(r_xlsx.status_code, 200)
         self.assertIn("spreadsheetml.sheet", r_xlsx["Content-Type"])
+
+    def test_lab_kilavuz_ekleme_guncelleme_ve_uzanti_korumasi(self):
+        import tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        with tempfile.TemporaryDirectory() as tmp_media, override_settings(MEDIA_ROOT=tmp_media):
+            self.client.force_login(self.admin)
+
+            # Geçersiz uzantı (.exe) reddedilmeli
+            kotu = SimpleUploadedFile("zararli.exe", b"MZ", content_type="application/octet-stream")
+            self.client.post(reverse("lab_ekle"), {"isim": "Yasak Lab", "kullanim_kilavuzu": kotu})
+            self.assertFalse(Laboratuvar.objects.filter(isim="Yasak Lab").exists())
+
+            # Geçerli PDF kılavuz ile oluşturma
+            kilavuz = SimpleUploadedFile("kilavuz.pdf", b"%PDF-1.4 test", content_type="application/pdf")
+            self.client.post(
+                reverse("lab_ekle"),
+                {"isim": "Fotonik Lab", "aciklama": "C Blok", "kullanim_kilavuzu": kilavuz},
+            )
+            lab = Laboratuvar.objects.get(isim="Fotonik Lab")
+            self.assertTrue(bool(lab.kullanim_kilavuzu))
+
+            # Detay sayfasında Kullanım Kılavuzu linki görünmeli
+            detay = self.client.get(reverse("lab_detay", args=[lab.id]))
+            self.assertEqual(detay.status_code, 200)
+            self.assertContains(detay, "Kullanım Kılavuzu")
+
+            # Kılavuzu kaldırma
+            self.client.post(
+                reverse("lab_guncelle", args=[lab.id]),
+                {"isim": "Fotonik Lab", "aciklama": "C Blok", "kilavuz_kaldir": "on"},
+            )
+            lab.refresh_from_db()
+            self.assertFalse(bool(lab.kullanim_kilavuzu))

@@ -74,7 +74,10 @@
             <div class="row g-3">
                 {% for lab in labs %}
                 <div class="col-md-6">
-                    <div class="card h-100 lab-card">
+                    <div class="card h-100 lab-card overflow-hidden">
+                        {% if lab.resim %}
+                        <img src="{{ lab.resim.url }}" alt="{{ lab.isim }}" style="width:100%; height:135px; object-fit:cover; border-bottom:1px solid var(--bl-border);">
+                        {% endif %}
                         <div class="card-body p-4 d-flex flex-column">
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <span class="lab-icon-box"><i class="bi bi-pc-display"></i></span>
@@ -86,10 +89,15 @@
                             <p class="text-muted small mb-4 flex-grow-1" style="line-height: 1.55;">
                                 {{ lab.aciklama|default:"Bu laboratuvar için açıklama henüz eklenmemiş."|truncatechars:110 }}
                             </p>
-                            <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                            <div class="d-flex align-items-center justify-content-between pt-2 border-top gap-2">
                                 <a href="{% url 'lab_detay' lab.id %}" class="text-primary fw-semibold small text-decoration-none stretched-link">
                                     Cihazları görüntüle <i class="bi bi-arrow-right ms-1"></i>
                                 </a>
+                                {% if lab.kullanim_kilavuzu %}
+                                <span class="status-chip approved" style="font-size: 0.7rem;">
+                                    <i class="bi bi-book"></i> Kılavuz
+                                </span>
+                                {% endif %}
                             </div>
                         </div>
                     </div>

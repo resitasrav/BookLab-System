@@ -112,6 +112,7 @@ urlpatterns = [
     path("yonetim/arizali-cihazlar/", views.arizali_cihaz_listesi, name="arizali_cihaz_listesi"),
     path("yonetim/cihaz-ekle/", views.cihaz_ekle, name="cihaz_ekle"),
     path("yonetim/lab-ekle/", views.lab_ekle, name="lab_ekle"),
+    path("yonetim/lab-guncelle/<int:lab_id>/", views.lab_guncelle, name="lab_guncelle"),
     path("yonetim/ariza-coz/<int:ariza_id>/", views.ariza_coz, name="ariza_coz"),
     path("yonetim/duyuru-ekle/", views.duyuru_ekle, name="duyuru_ekle"),
     path("yonetim/duyuru-durum/<int:duyuru_id>/", views.duyuru_durum_degistir, name="duyuru_durum_degistir"),

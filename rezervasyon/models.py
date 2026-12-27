@@ -8,6 +8,18 @@ from django.dispatch import receiver
 class Laboratuvar(models.Model):
     isim = models.CharField(max_length=100, verbose_name="Laboratuvar Adı")
     aciklama = models.TextField(blank=True, verbose_name="Açıklama")
+    resim = models.ImageField(
+        upload_to="laboratuvarlar/",
+        blank=True,
+        null=True,
+        verbose_name="Laboratuvar Fotoğrafı",
+    )
+    kullanim_kilavuzu = models.FileField(
+        upload_to="kilavuzlar/",
+        blank=True,
+        null=True,
+        verbose_name="Kullanım Kılavuzu (PDF / Belge)",
+    )
 
     class Meta:
         verbose_name = "Laboratuvar"

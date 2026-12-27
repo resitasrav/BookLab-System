@@ -198,7 +198,7 @@
                 <h5 class="modal-title fw-bold fs-6">Yeni Laboratuvar Ekle</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
-            <form method="post" action="{% url 'lab_ekle' %}">
+            <form method="post" action="{% url 'lab_ekle' %}" enctype="multipart/form-data">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <div class="modal-body p-4">
@@ -206,9 +206,17 @@
                         <label class="form-label small fw-semibold">Laboratuvar Adı</label>
                         <input type="text" name="isim" class="form-control" placeholder="Örn: Biyokimya Laboratuvarı" required>
                     </div>
-                    <div>
+                    <div class="mb-3">
                         <label class="form-label small fw-semibold">Açıklama</label>
-                        <textarea name="aciklama" class="form-control" rows="3" placeholder="Konum ve genel bilgiler..."></textarea>
+                        <textarea name="aciklama" class="form-control" rows="2" placeholder="Konum ve genel bilgiler..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Laboratuvar Fotoğrafı (opsiyonel)</label>
+                        <input type="file" name="resim" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold">Kullanım Kılavuzu (PDF / Word / Görsel — opsiyonel)</label>
+                        <input type="file" name="kullanim_kilavuzu" accept=".pdf,.doc,.docx,.txt,image/*" class="form-control form-control-sm">
                     </div>
                 </div>
                 <div class="modal-footer border-top bg-light">
