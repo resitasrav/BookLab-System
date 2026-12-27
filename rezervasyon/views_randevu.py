@@ -9,15 +9,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import F, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from django.contrib.auth.models import User
 from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
-from .models import Ariza, Cihaz, Duyuru, DuyuruOkunma, KullaniciMesaji, Laboratuvar, Randevu
+from .models import Cihaz, Randevu
 from .view_helpers import (
     SLOT_DAKIKA,
     check_overlap,
@@ -215,57 +213,6 @@ def randevularim(request):
     }
 
     # Yönetici ise ana profilde günlük admin işlemlerini tek merkezden sun
-    if request.user.is_staff:
-        bekleyen_qs = (
-            User.objects
-            .filter(is_active=False)
-            .select_related("profil")
-            .order_by("-date_joined")
-        )
-        aktif_kullanicilar_qs = (
-            User.objects
-            .filter(is_active=True)
-            .exclude(id=request.user.id)
-            .select_related("profil")
-            .order_by(F("last_login").desc(nulls_last=True), "-date_joined")
-        )
-        acik_arizalar_qs = (
-            Ariza.objects
-            .filter(cozuldu_mu=False)
-            .select_related("cihaz__lab", "kullanici")
-            .order_by("-tarih")
-        )
-        cihazlar_qs = Cihaz.objects.select_related("lab").order_by("aktif_mi", "lab__isim", "isim")
-        mesaj_alici_listesi = list(
-            User.objects.exclude(id=request.user.id).order_by("-is_active", "first_name", "username")[:150]
-        )
-        son_gonderilen_mesajlar = list(
-            KullaniciMesaji.objects
-            .select_related("alici", "gonderen")
-            .order_by("-tarih")[:12]
-        )
-        context["yonetim_ozet"] = {
-            "onay_bekleyenler": list(bekleyen_qs[:8]),
-            "onay_bekleyen_sayisi": bekleyen_qs.count(),
-            "son_aktif_kullanicilar": list(aktif_kullanicilar_qs[:6]),
-            "cihazlar": list(cihazlar_qs[:10]),
-            "toplam_cihaz": cihazlar_qs.count(),
-            "pasif_cihaz_sayisi": cihazlar_qs.filter(aktif_mi=False).count(),
-            "laboratuvarlar": list(Laboratuvar.objects.all().order_by("isim")),
-            "acik_arizalar": list(acik_arizalar_qs[:8]),
-            "acik_ariza_sayisi": acik_arizalar_qs.count(),
-            "duyurular": list(
-                Duyuru.objects.prefetch_related(
-                    Prefetch(
-                        "okunmalar",
-                        queryset=DuyuruOkunma.objects.select_related("kullanici").order_by("-okunma_tarihi"),
-                    )
-                ).order_by("-tarih")[:6]
-            ),
-            "mesaj_alici_listesi": mesaj_alici_listesi,
-            "son_gonderilen_mesajlar": son_gonderilen_mesajlar,
-        }
-
     return render(request, "randevularim.html", context)
 
 def _kullanici_randevu_export_sorgusu(request):

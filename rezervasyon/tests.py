@@ -453,17 +453,17 @@ class HizliYonetimTestleri(TestCase):
         ariza.refresh_from_db()
         self.assertTrue(ariza.cozuldu_mu)
 
-    def test_ana_profilde_yonetici_hizli_panel_gorunur(self):
+    def test_ana_profil_sade_kalir_ve_yonetim_merkezine_baglanti_sunar(self):
         self.client.force_login(self.admin)
         resp = self.client.get(reverse("randevularim"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Hızlı Yönetim")
-        self.assertContains(resp, "bekleyen")
+        self.assertContains(resp, "Y?netim Merkezi")
+        self.assertNotContains(resp, "H?zl? Y?netim")
 
         self.client.force_login(self.aktif_ogrenci)
         resp_ogr = self.client.get(reverse("randevularim"))
         self.assertEqual(resp_ogr.status_code, 200)
-        self.assertNotContains(resp_ogr, "Hızlı Yönetim")
+        self.assertNotContains(resp_ogr, "Y?netim Merkezi")
 
 
 class RaporExportTestleri(TestCase):

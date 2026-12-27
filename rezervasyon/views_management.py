@@ -12,7 +12,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
 from .forms import ArizaFormu
 from .image_utils import gorsel_optimize_et
-from .models import Laboratuvar, Cihaz, Randevu, Profil, Ariza, Duyuru, DuyuruOkunma
+from .models import Laboratuvar, Cihaz, Randevu, Profil, Ariza, Duyuru, DuyuruOkunma, KullaniciMesaji
 from .view_helpers import (
     SLOT_DAKIKA,
     araliklari_birlestir,
@@ -181,6 +181,46 @@ def egitmen_paneli(request):
         "top_lab_name": top_lab_name,
     }
     return render(request, "yonetim_paneli.html", context)
+
+
+@staff_member_required
+def yonetim_duyurular(request):
+    duyuru_listesi = (
+        Duyuru.objects
+        .prefetch_related(
+            Prefetch(
+                "okunmalar",
+                queryset=DuyuruOkunma.objects.select_related("kullanici").order_by("-okunma_tarihi"),
+            )
+        )
+        .order_by("-tarih")
+    )
+    duyurular = Paginator(duyuru_listesi, 12).get_page(request.GET.get("sayfa"))
+    return render(request, "yonetim_duyurular.html", {"duyurular": duyurular})
+
+
+@staff_member_required
+def yonetim_mesajlar(request):
+    kullanicilar = (
+        User.objects
+        .exclude(pk=request.user.pk)
+        .order_by("-is_active", "first_name", "username")
+        .only("id", "username", "first_name", "last_name", "is_active")
+    )
+    alici_id = (request.GET.get("alici") or "").strip()
+    if not alici_id.isdigit() or not kullanicilar.filter(pk=alici_id).exists():
+        alici_id = ""
+
+    son_mesajlar = (
+        KullaniciMesaji.objects
+        .select_related("alici", "gonderen")
+        .order_by("-tarih")[:20]
+    )
+    return render(request, "yonetim_mesajlar.html", {
+        "kullanicilar": kullanicilar,
+        "alici_id": alici_id,
+        "son_mesajlar": son_mesajlar,
+    })
 
 # ============================================================
 # GÜNLÜK YOKLAMA EKRANI  (MODÜLER — KOLAYCA KALDIRILABİLİR)
@@ -644,7 +684,7 @@ def duyuru_ekle(request):
 
     if not baslik:
         messages.error(request, "Duyuru başlığı boş bırakılamaz.")
-        return _guvenli_donus(request, "randevularim")
+        return _guvenli_donus(request, "yonetim_duyurular")
 
     Duyuru.objects.create(
         baslik=baslik,
@@ -654,7 +694,7 @@ def duyuru_ekle(request):
         aktif_mi=True,
     )
     messages.success(request, f"'{baslik}' duyurusu yayınlandı.")
-    return _guvenli_donus(request, "randevularim")
+    return _guvenli_donus(request, "yonetim_duyurular")
 
 
 @login_required
@@ -684,7 +724,7 @@ def duyuru_durum_degistir(request, duyuru_id):
         messages.success(request, f"'{duyuru.baslik}' duyurusu yayına alındı.")
     else:
         messages.warning(request, f"'{duyuru.baslik}' duyurusu yayından kaldırıldı.")
-    return _guvenli_donus(request, "randevularim")
+    return _guvenli_donus(request, "yonetim_duyurular")
 
 
 @staff_member_required

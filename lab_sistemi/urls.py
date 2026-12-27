@@ -120,6 +120,8 @@ urlpatterns += i18n_patterns(
 
     # Eğitmen Paneli
     path("yonetim/", views.egitmen_paneli, name="egitmen_paneli"),
+    path("yonetim/duyurular/", views.yonetim_duyurular, name="yonetim_duyurular"),
+    path("yonetim/mesajlar/", views.yonetim_mesajlar, name="yonetim_mesajlar"),
     # Günlük Yoklama (modüler — kaldırmak için bu satırı + view'ı + template'i sil)
     path("yonetim/yoklama/", views.gunluk_yoklama, name="gunluk_yoklama"),
     path("yonetim/kullanicilar/", views.kullanici_listesi, name="kullanici_listesi"),

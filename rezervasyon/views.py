@@ -15,6 +15,8 @@ from .views_profile import profil_duzenle, email_degisim_dogrulama
 from .views_management import (
     onay_bekleyen_sayisi,
     egitmen_paneli,
+    yonetim_duyurular,
+    yonetim_mesajlar,
     gunluk_yoklama,
     durum_guncelle,
     ariza_bildir,

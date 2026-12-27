@@ -277,7 +277,7 @@
 
     <main class="container mt-4 mb-5">
         {% with current_route=request.resolver_match.url_name %}
-        {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' %}
+        {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' or user.is_staff and current_route == 'yonetim_duyurular' or user.is_staff and current_route == 'yonetim_mesajlar' %}
         <div class="booklab-management-shell">
             <aside class="booklab-management-sidebar" aria-label="Yönetim menüsü">
                 <div class="management-sidebar-heading"><i class="bi bi-grid-1x2-fill"></i><span>Yönetim Merkezi</span></div>
@@ -285,6 +285,8 @@
                     <a href="{% url 'egitmen_paneli' %}" data-nav-key="management-overview" class="{% if current_route == 'egitmen_paneli' %}active{% endif %}"><i class="bi bi-speedometer2"></i><span>Genel Bakış</span></a>
                     <a href="{% url 'tum_randevular' %}" data-nav-key="management-bookings" class="{% if current_route == 'tum_randevular' %}active{% endif %}"><i class="bi bi-calendar-check"></i><span>Tüm randevular</span></a>
                     <a href="{% url 'kullanici_listesi' %}" data-nav-key="management-users" class="{% if current_route == 'kullanici_listesi' %}active{% endif %}"><i class="bi bi-people"></i><span>Kullanıcılar</span></a>
+                    <a href="{% url 'yonetim_duyurular' %}" data-nav-key="management-announcements" class="{% if current_route == 'yonetim_duyurular' %}active{% endif %}"><i class="bi bi-megaphone"></i><span>Duyurular</span></a>
+                    <a href="{% url 'yonetim_mesajlar' %}" data-nav-key="management-messages" class="{% if current_route == 'yonetim_mesajlar' %}active{% endif %}"><i class="bi bi-chat-left-text"></i><span>Mesajlar</span></a>
                     <a href="{% url 'arizali_cihaz_listesi' %}" data-nav-key="management-equipment" class="{% if current_route == 'arizali_cihaz_listesi' %}active{% endif %}"><i class="bi bi-tools"></i><span>Laboratuvar ve cihazlar</span></a>
                     <a href="{% url 'gunluk_yoklama' %}" data-nav-key="management-attendance" class="{% if current_route == 'gunluk_yoklama' %}active{% endif %}"><i class="bi bi-clipboard-check"></i><span>Günlük yoklama</span></a>
                     <a href="{% url 'toplu_randevu' %}" data-nav-key="management-bulk-booking" class="{% if current_route == 'toplu_randevu' %}active{% endif %}"><i class="bi bi-calendar-plus"></i><span>Toplu randevu</span></a>
@@ -309,7 +311,7 @@
         {% endif %}
 
         {% block icerik %}{% endblock %}
-        {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' %}
+        {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' or user.is_staff and current_route == 'yonetim_duyurular' or user.is_staff and current_route == 'yonetim_mesajlar' %}
             </section>
         </div>
         {% endif %}
