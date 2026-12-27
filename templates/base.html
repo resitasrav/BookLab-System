@@ -277,12 +277,12 @@
     <main class="container mt-4 mb-5">
         {% with current_route=request.resolver_match.url_name %}
         {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' %}
-        <div class="booklab-management-shell" data-personalized-nav="management" data-user-key="{{ user.pk }}">
+        <div class="booklab-management-shell">
             <aside class="booklab-management-sidebar" aria-label="Yönetim menüsü">
                 <div class="management-sidebar-heading"><i class="bi bi-grid-1x2-fill"></i><span>Yönetim Merkezi</span></div>
-                <nav class="management-sidebar-nav">
+                <nav class="management-sidebar-nav" data-personalized-nav="management" data-user-key="{{ user.pk }}">
                     <a href="{% url 'egitmen_paneli' %}" data-nav-key="management-overview" class="{% if current_route == 'egitmen_paneli' %}active{% endif %}"><i class="bi bi-speedometer2"></i><span>Genel Bakış</span></a>
-                    <a href="{% url 'tum_randevular' %}" data-nav-key="management-bookings" class="{% if current_route == 'tum_randevular' %}active{% endif %}"><i class="bi bi-calendar-check"></i><span>Randevular</span></a>
+                    <a href="{% url 'tum_randevular' %}" data-nav-key="management-bookings" class="{% if current_route == 'tum_randevular' %}active{% endif %}"><i class="bi bi-calendar-check"></i><span>Tüm randevular</span></a>
                     <a href="{% url 'kullanici_listesi' %}" data-nav-key="management-users" class="{% if current_route == 'kullanici_listesi' %}active{% endif %}"><i class="bi bi-people"></i><span>Kullanıcılar</span></a>
                     <a href="{% url 'arizali_cihaz_listesi' %}" data-nav-key="management-equipment" class="{% if current_route == 'arizali_cihaz_listesi' %}active{% endif %}"><i class="bi bi-tools"></i><span>Laboratuvar ve cihazlar</span></a>
                     <a href="{% url 'gunluk_yoklama' %}" data-nav-key="management-attendance" class="{% if current_route == 'gunluk_yoklama' %}active{% endif %}"><i class="bi bi-clipboard-check"></i><span>Günlük yoklama</span></a>
@@ -458,7 +458,7 @@
     <script src="{% static 'js/booklab-scientist-catalog.js' %}?v=2.0.0"></script>
     <script src="{% static 'js/booklab-scientist.js' %}?v=2.0.0"></script>
     <script src="{% static 'js/booklab-seasonal-effects.js' %}?v=1.0.0"></script>
-    <script src="{% static 'js/booklab-nav-personalization.js' %}?v=1.0.0"></script>
+    <script src="{% static 'js/booklab-nav-personalization.js' %}?v=1.0.2"></script>
     {% if user.is_authenticated %}
     <script src="{% static 'js/booklab-chat.js' %}?v=2.0.0"></script>
     {% endif %}

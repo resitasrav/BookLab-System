@@ -25,7 +25,10 @@
         if (!userKey || userKey === 'guest') return;
 
         var usage = readUsage(userKey);
-        var links = Array.prototype.slice.call(list.querySelectorAll('[data-nav-key]'));
+        var links = Array.prototype.slice.call(list.querySelectorAll('[data-nav-key]'))
+            .filter(function (link) {
+                return link.closest('[data-personalized-nav]') === list;
+            });
         links.sort(function (left, right) {
             var leftCount = Number((usage[left.getAttribute('data-nav-key')] || {}).count || 0);
             var rightCount = Number((usage[right.getAttribute('data-nav-key')] || {}).count || 0);
