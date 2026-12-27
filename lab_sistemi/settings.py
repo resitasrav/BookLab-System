@@ -236,6 +236,9 @@ MESSAGE_TAGS = {
 
 # Production güvenlik sertleştirmeleri (DEBUG=False iken devreye girer)
 if not DEBUG:
+    # Nginx already redirects public HTTP traffic; also enforce HTTPS at Django.
+    # SECURE_PROXY_SSL_HEADER above lets Django recognize HTTPS behind the proxy.
+    SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = config("SESSION_COOKIE_SECURE", default=True, cast=bool)
     CSRF_COOKIE_SECURE = config("CSRF_COOKIE_SECURE", default=True, cast=bool)
     SECURE_CONTENT_TYPE_NOSNIFF = True
