@@ -1,50 +1,164 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}Kayıt Ol — BookLab{% endblock %}
 {% block extra_css %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/pages/kayit.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/auth-modern.css' %}">
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container">
-    <div class="row justify-content-center align-items-center" style="min-height: 90vh; padding: 20px 0;">
-        <div class="col-md-10 col-lg-6 col-xl-5">
-            <div class="card register-card">
-                <div class="register-header">
-                    <div class="mb-3">
-                        <i class="bi bi-shield-lock-fill" style="font-size: 3rem;"></i>
-                    </div>
-                    <h3 class="fw-bold mb-1">BookLab Hesabı Oluştur</h3>
-                    <p class="small mb-0 opacity-75">Akıllı Laboratuvar Yönetim Sistemi</p>
-                </div>
-
-                <div class="card-body p-4 p-md-5">
-                    <form method="post" novalidate autocomplete="off">
-                        {% csrf_token %}
-                        
-                        <div class="django-form-wrapper">
-                            {# Django Form Alanları #}
-                            {{ form.as_p }}
-                        </div>
-
-                        <button type="submit" class="btn btn-primary register-btn w-100">
-                            Kaydı Başlat <i class="bi bi-chevron-right ms-2"></i>
-                        </button>
-                    </form>
-                </div>
-
-                <div class="card-footer text-center bg-light py-4 border-0">
-                    <p class="mb-0 text-muted">
-                        Zaten üye misiniz? 
-                        <a href="{% url 'giris' %}" class="fw-bold text-info text-decoration-none ms-1">Giriş Yapın</a>
-                    </p>
-                </div>
+<div class="auth-shell">
+    <div class="card auth-card auth-card-md">
+        <div class="auth-header">
+            <div class="auth-header-brand">
+                <i class="bi bi-person-plus-fill"></i>
             </div>
-            
-            <p class="text-center mt-4 text-muted small">
-                <i class="bi bi-info-circle me-1"></i> Kayıt sonrası e-posta doğrulaması gereklidir.
-            </p>
+            <h1 class="auth-title">BookLab Hesabı Oluştur</h1>
+            <p class="auth-subtitle">Laboratuvar cihazlarını rezerve etmek için bilgilerinizi eksiksiz girin.</p>
+
+            <div class="auth-steps" aria-label="Kayıt adımları">
+                <span class="auth-step active"><span class="auth-step-num">1</span> Bilgiler</span>
+                <span class="auth-step"><span class="auth-step-num">2</span> E-Posta Doğrulama</span>
+                <span class="auth-step"><span class="auth-step-num">3</span> Yönetici Onayı</span>
+            </div>
+        </div>
+
+        <div class="auth-body">
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 px-3 small mb-3">
+                {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" novalidate autocomplete="off">
+                {% csrf_token %}
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="{{ form.first_name.id_for_label }}" class="auth-label">Ad</label>
+                        <input type="text"
+                               name="{{ form.first_name.html_name }}"
+                               id="{{ form.first_name.id_for_label }}"
+                               value="{{ form.first_name.value|default:'' }}"
+                               class="form-control {% if form.first_name.errors %}is-invalid{% endif %}"
+                               placeholder="Adınız"
+                               required autofocus>
+                        {% for err in form.first_name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="{{ form.last_name.id_for_label }}" class="auth-label">Soyad</label>
+                        <input type="text"
+                               name="{{ form.last_name.html_name }}"
+                               id="{{ form.last_name.id_for_label }}"
+                               value="{{ form.last_name.value|default:'' }}"
+                               class="form-control {% if form.last_name.errors %}is-invalid{% endif %}"
+                               placeholder="Soyadınız"
+                               required>
+                        {% for err in form.last_name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="auth-label">Kullanıcı Adı</label>
+                    <input type="text"
+                           name="{{ form.username.html_name }}"
+                           id="{{ form.username.id_for_label }}"
+                           value="{{ form.username.value|default:'' }}"
+                           class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                           placeholder="Örn: adsoyad veya ogrenci24"
+                           required>
+                    {% for err in form.username.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-7">
+                        <label for="{{ form.email.id_for_label }}" class="auth-label">E-Posta Adresi</label>
+                        <input type="email"
+                               name="{{ form.email.html_name }}"
+                               id="{{ form.email.id_for_label }}"
+                               value="{{ form.email.value|default:'' }}"
+                               class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                               placeholder="ornek@universite.edu.tr"
+                               required>
+                        {% for err in form.email.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-sm-5">
+                        <label for="{{ form.telefon.id_for_label }}" class="auth-label">Telefon Numarası</label>
+                        <input type="tel"
+                               name="{{ form.telefon.html_name }}"
+                               id="{{ form.telefon.id_for_label }}"
+                               value="{{ form.telefon.value|default:'' }}"
+                               class="form-control tabular-nums {% if form.telefon.errors %}is-invalid{% endif %}"
+                               placeholder="05551112233"
+                               maxlength="11"
+                               inputmode="numeric"
+                               required>
+                        {% for err in form.telefon.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+                        {% if not form.telefon.errors %}
+                        <div class="auth-help">0 ile başlayan 11 hane</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label for="{{ form.password.id_for_label }}" class="auth-label">Şifre</label>
+                        <div class="auth-input-group">
+                            <input type="password"
+                                   name="{{ form.password.html_name }}"
+                                   id="{{ form.password.id_for_label }}"
+                                   value="{{ form.password.value|default:'' }}"
+                                   class="form-control {% if form.password.errors %}is-invalid{% endif %}"
+                                   placeholder="En az 8 karakter"
+                                   autocomplete="new-password"
+                                   required>
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="{{ form.password.id_for_label }}" aria-label="Şifreyi göster">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="{{ form.password_confirm.id_for_label }}" class="auth-label">Şifre Tekrar</label>
+                        <div class="auth-input-group">
+                            <input type="password"
+                                   name="{{ form.password_confirm.html_name }}"
+                                   id="{{ form.password_confirm.id_for_label }}"
+                                   value="{{ form.password_confirm.value|default:'' }}"
+                                   class="form-control {% if form.password_confirm.errors %}is-invalid{% endif %}"
+                                   placeholder="Şifrenizi tekrar girin"
+                                   autocomplete="new-password"
+                                   required>
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="{{ form.password_confirm.id_for_label }}" aria-label="Şifre tekrarını göster">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% for err in form.password_confirm.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-submit-btn w-100">
+                    Doğrulama Kodu Gönder <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+        </div>
+
+        <div class="auth-footer">
+            Zaten hesabınız var mı?
+            <a href="{% url 'giris' %}" class="fw-semibold text-primary text-decoration-none ms-1">Giriş Yapın</a>
         </div>
     </div>
 </div>
+
+<script>
+document.querySelectorAll('[data-toggle-pass]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var inp = document.getElementById(btn.getAttribute('data-toggle-pass'));
+        if (!inp) return;
+        var isPass = inp.type === 'password';
+        inp.type = isPass ? 'text' : 'password';
+        var icon = btn.querySelector('i');
+        if (icon) icon.className = isPass ? 'bi bi-eye-slash' : 'bi bi-eye';
+    });
+});
+</script>
 {% endblock %}

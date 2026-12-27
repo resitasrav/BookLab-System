@@ -661,3 +661,169 @@ class AlgoritmaOptimizasyonTestleri(TestCase):
         })
         # 10:30-11:30 ilk aralikla cakisir -> atlanmali; sadece 2 kayit olusmali
         self.assertEqual(Randevu.objects.filter(cihaz=cihaz, tarih=ileri).count(), 2)
+
+    def test_acilir_kapanir_duyuru_paneli_ve_bildirim_yapisi(self):
+        kullanici = User.objects.create_user(username="duyuru_uye", password="x")
+        Duyuru.objects.create(id=1234, baslik="Yeni Laboratuvar Bakımı", icerik="Yarın bakım var.", aktif_mi=True)
+
+        self.client.force_login(kullanici)
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertIn('id="duyuruWidget"', html)
+        self.assertIn('id="duyuruPanelGovde"', html)
+        self.assertIn('id="duyuruYeniBadge"', html)
+        self.assertIn('id="duyuruKapaliBildirim"', html)
+        self.assertIn('data-id="1234"', html)
+        self.assertNotIn('data-id="1.234"', html)
+
+    def test_takvim_json_script_cift_kodlanmamali_ve_binlik_ayrac_olmamali(self):
+        import json
+        import re
+
+        kullanici = User.objects.create_user(username="takvim_uye", password="x")
+        lab = Laboratuvar.objects.create(id=1205, isim="Takvim Test Lab")
+        Cihaz.objects.create(id=1305, lab=lab, isim="Spektrometre", aktif_mi=True)
+
+        self.client.force_login(kullanici)
+        for url in ("/takvim/", f"/lab/{lab.id}/takvim/"):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode("utf-8")
+            self.assertNotIn("1.205", html)
+            self.assertNotIn("1.305", html)
+            m = re.search(r'<script id="cihaz-data" type="application/json">(.*?)</script>', html, re.S)
+            self.assertIsNotNone(m, f"{url} cihaz-data script eksik")
+            parsed = json.loads(m.group(1))
+            self.assertIsInstance(parsed, list, f"{url} cihaz-data cift kodlanmis (str dondu)")
+            self.assertEqual(parsed[0]["id"], 1305)
+
+
+class SifreSifirlamaVeIletisimTestleri(TestCase):
+    """Şifre sıfırlama e-posta güvenilirliği, yönetici->kullanıcı mesajı ve genel sohbet testleri."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.admin = User.objects.create_user(
+            username="msg_admin", email="admin@booklab.test", password="StrongPass123!",
+            is_staff=True, is_superuser=True, first_name="Reşit",
+        )
+        self.u1 = User.objects.create_user(
+            username="msg_u1", email="Ogrenci1@BookLab.Test", password="StrongPass123!",
+            is_active=True, first_name="Ayşe",
+        )
+        self.u2 = User.objects.create_user(
+            username="msg_u2", email="ogrenci2@booklab.test", password="StrongPass123!",
+            is_active=True, first_name="Mehmet",
+        )
+        self.pasif = User.objects.create_user(
+            username="msg_pasif", email="pasif@booklab.test", password="StrongPass123!",
+            is_active=False,
+        )
+
+    def test_sifre_sifirlama_buyuk_kucuk_harf_duyarsiz_ve_temiz_metin(self):
+        from django.core import mail
+
+        # Boş e-posta reddedilmeli ve mail atmamalı
+        r_bos = self.client.post("/sifre-sifirla/", {"email": "   "})
+        self.assertEqual(r_bos.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Pasif kullanıcıya geçersiz link gönderilmemeli
+        r_pasif = self.client.post("/sifre-sifirla/", {"email": "pasif@booklab.test"})
+        self.assertEqual(r_pasif.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Büyük/küçük harf farkı ve boşlukla aktif kullanıcı bulunmalı ve PRG yönlendirmeli
+        r_ok = self.client.post("/sifre-sifirla/", {"email": "  ogrenci1@booklab.test  "})
+        self.assertEqual(r_ok.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        m = mail.outbox[0]
+        self.assertEqual(m.to, [self.u1.email])
+        self.assertNotIn("font-family", m.body)  # Düz metinde CSS sızması yok
+        self.assertIn("/sifre-sifirla/confirm/", m.body)
+
+    def test_yonetici_sistem_ici_mesaj_gonderir_ve_kullanici_okundu_isaretler(self):
+        from .models import KullaniciMesaji
+
+        # Normal kullanıcı gönderemez
+        self.client.force_login(self.u1)
+        r_forbid = self.client.post("/yonetim/mesaj-gonder/", {"alici": self.u2.id, "icerik": "Yetkisiz"})
+        self.assertEqual(r_forbid.status_code, 302)
+        self.assertEqual(KullaniciMesaji.objects.count(), 0)
+
+        # Admin tek kullanıcıya gönderir
+        self.client.force_login(self.admin)
+        self.client.post("/yonetim/mesaj-gonder/", {
+            "alici": str(self.u1.id),
+            "baslik": "Cihaz Uyarısı",
+            "icerik": "Osiloskop kalibrasyonu tamamlandı.",
+        })
+        self.assertEqual(KullaniciMesaji.objects.filter(alici=self.u1, okundu_mu=False).count(), 1)
+
+        # Admin tüm aktif kullanıcılara toplu gönderir
+        self.client.post("/yonetim/mesaj-gonder/", {
+            "alici": "tum_aktif",
+            "baslik": "Genel Bilgilendirme",
+            "icerik": "Bugün 17:00 sonrası bakım vardır.",
+        })
+        self.assertEqual(KullaniciMesaji.objects.filter(alici=self.u1).count(), 2)
+        self.assertEqual(KullaniciMesaji.objects.filter(alici=self.u2).count(), 1)
+        self.assertEqual(KullaniciMesaji.objects.filter(alici=self.pasif).count(), 0)
+
+        # u1 mesajlarını API ile çeker ve tümünü okundu yapar
+        self.client.force_login(self.u1)
+        r_list = self.client.get("/api/mesajlarim/")
+        self.assertEqual(r_list.status_code, 200)
+        data = r_list.json()
+        self.assertEqual(data["okunmamis_sayisi"], 2)
+
+        r_read = self.client.post("/api/mesajlarim/okundu/", {"hepsi": "1"})
+        self.assertEqual(r_read.status_code, 200)
+        self.assertEqual(r_read.json()["okunmamis_sayisi"], 0)
+
+    def test_genel_sohbet_delta_poll_spam_ve_yetkili_silme(self):
+        from django.core.cache import cache
+
+        # Misafir erişemez
+        self.assertEqual(self.client.get("/api/sohbet/").status_code, 302)
+
+        # u1 mesaj gönderir
+        self.client.force_login(self.u1)
+        r1 = self.client.post(
+            "/api/sohbet/gonder/",
+            data='{"icerik": "3D yazıcı filamenti yenilendi"}',
+            content_type="application/json",
+        )
+        self.assertEqual(r1.status_code, 201)
+        msg1_id = r1.json()["mesaj"]["id"]
+
+        # 2 saniye spam koruması
+        r_spam = self.client.post(
+            "/api/sohbet/gonder/",
+            data='{"icerik": "Hemen ikinci mesaj"}',
+            content_type="application/json",
+        )
+        self.assertEqual(r_spam.status_code, 429)
+
+        # u2 başkasının mesajını silemez
+        self.client.force_login(self.u2)
+        self.assertEqual(self.client.post(f"/api/sohbet/sil/{msg1_id}/").status_code, 403)
+
+        # u2 yeni mesaj gönderir; delta poll after_id=msg1_id sadece u2'nin mesajını döner
+        cache.delete(f"booklab_sohbet_limit_{self.u2.id}")
+        r2 = self.client.post(
+            "/api/sohbet/gonder/",
+            data='{"icerik": "Teşekkürler bilgi için!"}',
+            content_type="application/json",
+        )
+        self.assertEqual(r2.status_code, 201)
+        delta = self.client.get(f"/api/sohbet/?after_id={msg1_id}").json()
+        self.assertEqual(len(delta["mesajlar"]), 1)
+        self.assertEqual(delta["mesajlar"][0]["icerik"], "Teşekkürler bilgi için!")
+        self.assertGreaterEqual(delta["online_sayisi"], 1)
+
+        # Yönetici moderasyon olarak u1'in mesajını silebilir
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(f"/api/sohbet/sil/{msg1_id}/").status_code, 200)

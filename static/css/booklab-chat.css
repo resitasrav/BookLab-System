@@ -1,0 +1,256 @@
+/* TURKCE ARAMA: anlik genel sohbet, yonetici mesaji, iletisim cekmecesi, bildirim */
+
+.nav-comm-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.36rem 0.68rem;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-comm-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+}
+
+.nav-comm-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--bl-nav);
+}
+
+/* Sağ Çekmece (Offcanvas) */
+.booklab-comm-drawer {
+    width: min(410px, 100vw) !important;
+    background: var(--bl-surface) !important;
+    color: var(--bl-ink) !important;
+    border-left: 1px solid var(--bl-border) !important;
+}
+
+.booklab-comm-header {
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+}
+
+.booklab-online-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(22, 163, 74, 0.14);
+    color: #15803d;
+}
+
+html[data-theme="obsidian"] .booklab-online-pill,
+html[data-theme="forest-dark"] .booklab-online-pill {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.16);
+}
+
+.booklab-online-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+}
+
+.booklab-comm-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--bl-border);
+    background: var(--bl-surface);
+}
+
+.booklab-comm-tab {
+    border: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+    color: var(--bl-ink-secondary);
+    border-radius: 9px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.booklab-comm-tab.active {
+    background: var(--bl-primary);
+    border-color: var(--bl-primary);
+    color: #ffffff;
+}
+
+.booklab-comm-tab-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.booklab-comm-pane {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 118px);
+    min-height: 0;
+}
+
+.booklab-chat-feed,
+.booklab-inbox-feed {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.booklab-chat-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 88%;
+    align-self: flex-start;
+}
+
+.booklab-chat-row.mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.booklab-chat-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    color: var(--bl-ink-muted);
+    margin-bottom: 0.18rem;
+    padding: 0 0.2rem;
+}
+
+.booklab-chat-staff-tag {
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 0.06rem 0.36rem;
+    border-radius: 4px;
+    background: var(--bl-primary-soft);
+    color: var(--bl-primary);
+}
+
+.booklab-chat-bubble {
+    position: relative;
+    padding: 0.55rem 0.8rem;
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    background: var(--bl-subtle);
+    border: 1px solid var(--bl-border);
+    color: var(--bl-ink);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.booklab-chat-row.mine .booklab-chat-bubble {
+    background: var(--bl-primary);
+    border-color: var(--bl-primary);
+    color: #ffffff;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 4px;
+}
+
+.booklab-chat-del-btn {
+    border: 0;
+    background: transparent;
+    color: var(--bl-ink-muted);
+    font-size: 0.72rem;
+    padding: 0 0.2rem;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.booklab-chat-del-btn:hover {
+    color: #dc2626;
+    opacity: 1;
+}
+
+.booklab-chat-composer {
+    padding: 0.75rem 0.85rem;
+    border-top: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+}
+
+.booklab-chat-error {
+    font-size: 0.75rem;
+    color: #dc2626;
+    margin-bottom: 0.35rem;
+}
+
+/* Yönetici Mesajları Gelen Kutusu */
+.booklab-inbox-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+    font-size: 0.78rem;
+}
+
+.booklab-inbox-card {
+    padding: 0.8rem 0.9rem;
+    border-radius: 11px;
+    border: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+}
+
+.booklab-inbox-card.unread {
+    border-left: 3px solid #dc2626;
+    background: var(--bl-surface);
+    box-shadow: var(--bl-shadow);
+}
+
+/* Anlık Yönetici Mesajı Bildirim Kartı (Sağ Alt) */
+.booklab-direkt-toast {
+    position: fixed;
+    right: 1.1rem;
+    bottom: 1.1rem;
+    z-index: 1080;
+    width: min(340px, calc(100vw - 2rem));
+    background: var(--bl-surface);
+    color: var(--bl-ink);
+    border: 1px solid var(--bl-border);
+    border-left: 4px solid #dc2626;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+}

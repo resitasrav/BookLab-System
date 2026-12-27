@@ -1,0 +1,250 @@
+/* TURKCE ARAMA: giris, kayit, sifre sifirlama, email dogrulama modern tema stilleri */
+
+.auth-shell {
+    min-height: calc(100vh - 210px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 0 2.5rem;
+}
+
+.auth-card {
+    width: 100%;
+    border: 1px solid var(--bl-border) !important;
+    border-top: 3px solid var(--bl-primary) !important;
+    border-radius: 16px !important;
+    background: var(--bl-surface) !important;
+    box-shadow: var(--bl-shadow) !important;
+    overflow: hidden;
+}
+
+.auth-card-sm {
+    max-width: 440px;
+}
+
+.auth-card-md {
+    max-width: 560px;
+}
+
+.auth-header {
+    padding: 1.75rem 2rem 1.25rem;
+    border-bottom: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+}
+
+.auth-header-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--bl-hero-start), var(--bl-hero-end));
+    color: #ffffff;
+    font-size: 1.25rem;
+    margin-bottom: 0.85rem;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+}
+
+.auth-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--bl-ink);
+    margin-bottom: 0.25rem;
+}
+
+.auth-subtitle {
+    font-size: 0.86rem;
+    color: var(--bl-ink-muted);
+    margin-bottom: 0;
+}
+
+.auth-steps {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.auth-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--bl-ink-muted);
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: var(--bl-surface);
+    border: 1px solid var(--bl-border);
+}
+
+.auth-step.active {
+    color: var(--bl-primary);
+    background: var(--bl-primary-soft);
+    border-color: var(--bl-primary-border);
+}
+
+.auth-step-num {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: var(--bl-border);
+    color: var(--bl-ink);
+}
+
+.auth-step.active .auth-step-num {
+    background: var(--bl-primary);
+    color: #ffffff;
+}
+
+.auth-body {
+    padding: 1.75rem 2rem;
+}
+
+.auth-footer {
+    padding: 1.15rem 2rem;
+    border-top: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+    text-align: center;
+    font-size: 0.86rem;
+    color: var(--bl-ink-muted);
+}
+
+.auth-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bl-ink-secondary);
+    margin-bottom: 0.35rem;
+    display: block;
+}
+
+.auth-input-group {
+    position: relative;
+}
+
+.auth-input-group .form-control {
+    padding-right: 2.5rem;
+}
+
+.auth-eye-btn {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--bl-ink-muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.auth-eye-btn:hover {
+    color: var(--bl-primary);
+    background: var(--bl-hover);
+}
+
+.auth-help {
+    font-size: 0.75rem;
+    color: var(--bl-ink-muted);
+    margin-top: 0.3rem;
+}
+
+.auth-submit-btn {
+    padding: 0.68rem 1.1rem;
+    font-weight: 600;
+    border-radius: 10px !important;
+}
+
+/* OTP 6 Haneli Kod Girişi */
+.auth-otp-input {
+    font-size: 1.9rem !important;
+    font-weight: 700;
+    letter-spacing: 0.55rem;
+    text-align: center;
+    padding: 0.75rem 1rem !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.auth-timer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 0.32rem 0.8rem;
+    border-radius: 999px;
+    background: var(--bl-primary-soft);
+    color: var(--bl-primary);
+    border: 1px solid var(--bl-primary-border);
+}
+
+.auth-timer-pill.expired {
+    background: rgba(220, 38, 38, 0.12);
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.32);
+}
+
+.auth-django-fields p {
+    margin-bottom: 1rem;
+}
+
+.auth-django-fields label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bl-ink-secondary);
+    margin-bottom: 0.35rem;
+    display: block;
+}
+
+.auth-django-fields input {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.92rem;
+    border: 1px solid var(--bl-border-strong);
+    border-radius: 8px;
+    background: var(--bl-surface);
+    color: var(--bl-ink);
+}
+
+.auth-django-fields input:focus {
+    outline: none;
+    border-color: var(--bl-primary);
+    box-shadow: 0 0 0 3px var(--bl-primary-soft);
+}
+
+.auth-django-fields .errorlist {
+    list-style: none;
+    padding: 0;
+    margin: 0.35rem 0 0;
+    font-size: 0.78rem;
+    color: #dc2626;
+}
+
+@media (max-width: 576px) {
+    .auth-header,
+    .auth-body,
+    .auth-footer {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .auth-otp-input {
+        font-size: 1.5rem !important;
+        letter-spacing: 0.35rem;
+    }
+}

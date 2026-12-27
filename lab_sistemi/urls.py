@@ -22,6 +22,11 @@ urlpatterns = [
     path("api/tum-randevular/", views.tum_events_api, name="tum_events_api"),
     path('api/lab/<int:lab_id>/events/', views.lab_events_api, name='lab_events_api'),
     path('api/toplu-onay/', views.toplu_onay_ajax, name='toplu_onay_ajax'),
+    path("api/mesajlarim/", views.mesajlarim_api, name="mesajlarim_api"),
+    path("api/mesajlarim/okundu/", views.mesaj_okundu_api, name="mesaj_okundu_api"),
+    path("api/sohbet/", views.sohbet_api, name="sohbet_api"),
+    path("api/sohbet/gonder/", views.sohbet_gonder_api, name="sohbet_gonder_api"),
+    path("api/sohbet/sil/<int:mesaj_id>/", views.sohbet_sil_api, name="sohbet_sil_api"),
 
     # ========================================================
     # 2. ANA SAYFA, GENEL VE SEO
@@ -119,6 +124,7 @@ urlpatterns = [
     path("yonetim/ariza-coz/<int:ariza_id>/", views.ariza_coz, name="ariza_coz"),
     path("yonetim/duyuru-ekle/", views.duyuru_ekle, name="duyuru_ekle"),
     path("yonetim/duyuru-durum/<int:duyuru_id>/", views.duyuru_durum_degistir, name="duyuru_durum_degistir"),
+    path("yonetim/mesaj-gonder/", views.kullanici_mesaj_gonder, name="kullanici_mesaj_gonder"),
     path("yonetim/tum-randevular/", views.tum_randevular, name="tum_randevular"),
     path("yonetim/tum-randevular/disa-aktar/", views.tum_randevular_export, name="tum_randevular_export"),
     path("yonetim/toplu-randevu/", views.toplu_randevu, name="toplu_randevu"),

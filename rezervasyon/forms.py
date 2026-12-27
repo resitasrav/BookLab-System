@@ -88,19 +88,19 @@ class KayitFormu(forms.ModelForm):
         fields = ["username", "first_name", "last_name", "email", "password"]
 
     def clean_username(self):
-        username = self.cleaned_data.get("username")
+        username = (self.cleaned_data.get("username") or "").strip()
         if User.objects.filter(username__iexact=username).exists():
             raise forms.ValidationError("Bu kullanıcı adı zaten alınmış.")
         return username
 
     def clean_email(self):
-        email = self.cleaned_data.get("email")
+        email = (self.cleaned_data.get("email") or "").strip().lower()
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Bu e-posta adresi sistemde zaten kayıtlı.")
         return email
 
     def clean_telefon(self):
-        telefon = self.cleaned_data.get("telefon")
+        telefon = (self.cleaned_data.get("telefon") or "").strip()
         if telefon:
             if not telefon.startswith('0'):
                 raise forms.ValidationError("Telefon numarası '0' ile başlamalıdır.")

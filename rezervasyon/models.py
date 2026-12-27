@@ -253,3 +253,59 @@ class AktifKullanicilar(User):
         proxy = True
         verbose_name = "Aktif Kullanıcı"
         verbose_name_plural = "🟢 Aktif Kullanıcılar"
+
+
+# 8. Yönetici -> Kullanıcı Sistem İçi Mesaj
+class KullaniciMesaji(models.Model):
+    gonderen = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="gonderilen_sistem_mesajlari",
+        verbose_name="Gönderen Yönetici",
+    )
+    alici = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="gelen_sistem_mesajlari",
+        verbose_name="Alıcı Kullanıcı",
+    )
+    baslik = models.CharField(max_length=120, default="Yönetici Mesajı", verbose_name="Konu")
+    icerik = models.TextField(max_length=1000, verbose_name="Mesaj")
+    okundu_mu = models.BooleanField(default=False, verbose_name="Okundu mu?")
+    tarih = models.DateTimeField(auto_now_add=True, verbose_name="Gönderim Tarihi")
+
+    class Meta:
+        verbose_name = "Kullanıcı Mesajı"
+        verbose_name_plural = "Kullanıcı Mesajları"
+        ordering = ["-tarih"]
+        indexes = [
+            models.Index(fields=["alici", "okundu_mu", "-tarih"], name="idx_kmesaj_alici_okundu"),
+        ]
+
+    def __str__(self):
+        return f"{self.alici.username} — {self.baslik}"
+
+
+# 9. Genel Anlık Bilgi Paylaşımı / Sohbet Odası
+class SohbetMesaji(models.Model):
+    gonderen = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="sohbet_mesajlari",
+        verbose_name="Gönderen",
+    )
+    icerik = models.CharField(max_length=500, verbose_name="Mesaj")
+    tarih = models.DateTimeField(auto_now_add=True, verbose_name="Tarih")
+
+    class Meta:
+        verbose_name = "Genel Sohbet Mesajı"
+        verbose_name_plural = "Genel Sohbet Mesajları"
+        ordering = ["id"]
+        indexes = [
+            models.Index(fields=["tarih"], name="idx_sohbet_tarih"),
+        ]
+
+    def __str__(self):
+        return f"{self.gonderen.username}: {self.icerik[:40]}"

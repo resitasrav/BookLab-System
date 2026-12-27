@@ -43,8 +43,7 @@ def kod_suresi_doldu_mu(olusturma_str):
 def dogrulama_maili_gonder(email, kod, isim=""):
     """TURKCE ARAMA: kayit ve email degisikligi dogrulama maili - HTML destekli."""
     ad = isim or "BookLab kullanıcısı"
-    
-    # HTML şablonu render et
+
     html_content = render_to_string(
         "emails/email_dogrulama.html",
         {
@@ -53,19 +52,22 @@ def dogrulama_maili_gonder(email, kod, isim=""):
             "sure_dakika": EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA,
         }
     )
-    
-    # Düz metin versiyonu oluştur
-    text_content = strip_tags(html_content)
-    
-    # Email nesnesini oluştur
+
+    # Düz metin gövdesine HTML/CSS sızmasını engelle (spam filtresi uyumu)
+    text_content = (
+        f"Merhaba {ad},\n\n"
+        f"BookLab e-posta doğrulama kodunuz: {kod}\n\n"
+        f"Bu kod {EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA} dakika boyunca geçerlidir.\n"
+        f"Eğer bu işlemi siz başlatmadıysanız bu e-postayı görmezden gelebilirsiniz.\n\n"
+        f"— BookLab Laboratuvar Rezervasyon Sistemi"
+    )
+
     email_obj = EmailMultiAlternatives(
-        subject="BookLab - E-posta Doğrulama Kodu",
+        subject="BookLab | E-Posta Doğrulama Kodu",
         body=text_content,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[email],
     )
-    
-    # HTML versiyonunu ekle
     email_obj.attach_alternative(html_content, "text/html")
     email_obj.send(fail_silently=False)
 

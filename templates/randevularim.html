@@ -63,6 +63,9 @@
                 <button type="button" class="btn btn-outline-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#hizliDuyuruModal">
                     <i class="bi bi-megaphone me-1"></i> Duyuru
                 </button>
+                <button type="button" class="btn btn-outline-primary btn-sm px-3" onclick="mesajModalAc('')">
+                    <i class="bi bi-send me-1"></i> Mesaj
+                </button>
                 <button type="button"
                         class="btn btn-outline-secondary btn-sm px-3"
                         data-bs-toggle="collapse"
@@ -105,6 +108,11 @@
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" data-bs-toggle="pill" data-bs-target="#qa-duyurular" type="button" role="tab">
                         Duyurular
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#qa-mesajlar" type="button" role="tab">
+                        <i class="bi bi-chat-left-text me-1"></i>Kullanıcı Mesajları
                     </button>
                 </li>
             </ul>
@@ -159,14 +167,22 @@
                                     <div class="fw-semibold small text-dark text-truncate">{{ u.get_full_name|default:u.username }}</div>
                                     <div class="text-muted small text-truncate">@{{ u.username }} &middot; {{ u.email|default:"-" }}</div>
                                 </div>
-                                {% if not u.is_superuser or user.is_superuser %}
-                                <form method="post" action="{% url 'kullanici_durum_degistir' u.id %}" class="flex-shrink-0" onsubmit="return confirm('{{ u.username }} hesabı pasife alınsın mı?');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="islem" value="pasif">
-                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm px-2">Pasife Al</button>
-                                </form>
-                                {% endif %}
+                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm px-2"
+                                            title="{{ u.username }} kullanıcısına sistem içi mesaj gönder"
+                                            onclick="mesajModalAc('{{ u.id|stringformat:'d' }}')">
+                                        <i class="bi bi-chat-dots"></i>
+                                    </button>
+                                    {% if not u.is_superuser or user.is_superuser %}
+                                    <form method="post" action="{% url 'kullanici_durum_degistir' u.id %}" class="flex-shrink-0" onsubmit="return confirm('{{ u.username }} hesabı pasife alınsın mı?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="islem" value="pasif">
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm px-2">Pasife Al</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
                             </div>
                             {% empty %}
                             <div class="p-3 rounded border bg-light text-muted small text-center">
@@ -274,6 +290,65 @@
                         Henüz duyuru oluşturulmamış.
                     </div>
                     {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 5. KULLANICIYA SİSTEM İÇİ MESAJ GÖNDERME -->
+                <div class="tab-pane fade" id="qa-mesajlar" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-lg-5">
+                            <form method="post" action="{% url 'kullanici_mesaj_gonder' %}" class="p-3 rounded border bg-light">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold mb-1">Alıcı Kullanıcı</label>
+                                    <select name="alici" class="form-select form-select-sm" required>
+                                        <option value="">Kullanıcı seçin...</option>
+                                        <option value="tum_aktif">Tüm Aktif Kullanıcılar</option>
+                                        {% for u in yonetim_ozet.mesaj_alici_listesi %}
+                                        <option value="{{ u.id|stringformat:'d' }}">
+                                            {{ u.get_full_name|default:u.username }} (@{{ u.username }}){% if not u.is_active %} — Pasif{% endif %}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold mb-1">Konu</label>
+                                    <input type="text" name="baslik" class="form-control form-control-sm" placeholder="Örn: Randevu Hatırlatması" maxlength="120">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold mb-1">Sistem İçi Mesaj</label>
+                                    <textarea name="icerik" class="form-control form-control-sm" rows="3" maxlength="1000" placeholder="Kullanıcının ekranına düşecek mesajı yazın..." required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm w-100">
+                                    <i class="bi bi-send me-1"></i> Mesajı Gönder
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="col-lg-7">
+                            <div class="small fw-bold text-secondary mb-2">Son Gönderilen Sistem Mesajları</div>
+                            <div class="quick-admin-scroll">
+                                {% for m in yonetim_ozet.son_gonderilen_mesajlar %}
+                                <div class="quick-admin-row">
+                                    <div class="overflow-hidden">
+                                        <div class="fw-semibold small text-dark text-truncate">
+                                            {{ m.alici.get_full_name|default:m.alici.username }} <span class="text-muted fw-normal">(@{{ m.alici.username }})</span> &middot; {{ m.baslik }}
+                                        </div>
+                                        <div class="text-muted small text-truncate">{{ m.icerik }}</div>
+                                        <div class="text-muted" style="font-size: 0.72rem;">{{ m.tarih|date:"d.m.Y H:i" }}</div>
+                                    </div>
+                                    <span class="status-chip {% if m.okundu_mu %}done{% else %}pending{% endif %} flex-shrink-0">
+                                        {% if m.okundu_mu %}Okundu{% else %}Bekliyor{% endif %}
+                                    </span>
+                                </div>
+                                {% empty %}
+                                <div class="p-3 rounded border bg-light text-muted small text-center">
+                                    Henüz kullanıcıya özel sistem mesajı gönderilmemiş.
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -503,7 +578,7 @@
                         <select name="lab" class="form-select" required>
                             <option value="">Laboratuvar seçin...</option>
                             {% for lab in yonetim_ozet.laboratuvarlar %}
-                            <option value="{{ lab.id }}">{{ lab.isim }}</option>
+                            <option value="{{ lab.id|stringformat:'d' }}">{{ lab.isim }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -608,9 +683,58 @@
         </div>
     </div>
 </div>
+
+<!-- HIZLI KULLANICIYA SİSTEM İÇİ MESAJ GÖNDER MODALI -->
+<div class="modal fade" id="hizliMesajModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6"><i class="bi bi-send text-primary me-2"></i>Kullanıcıya Sistem Mesajı Gönder</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form method="post" action="{% url 'kullanici_mesaj_gonder' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="hizliMesajAlici" class="form-label small fw-semibold">Alıcı</label>
+                        <select name="alici" id="hizliMesajAlici" class="form-select" required>
+                            <option value="">Kullanıcı seçin...</option>
+                            <option value="tum_aktif">Tüm Aktif Kullanıcılar</option>
+                            {% for u in yonetim_ozet.mesaj_alici_listesi %}
+                            <option value="{{ u.id|stringformat:'d' }}">
+                                {{ u.get_full_name|default:u.username }} (@{{ u.username }}){% if not u.is_active %} — Pasif{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Konu</label>
+                        <input type="text" name="baslik" class="form-control" placeholder="Örn: Cihaz Kullanım Bilgilendirmesi" maxlength="120">
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label small fw-semibold">Mesaj</label>
+                        <textarea name="icerik" class="form-control" rows="4" maxlength="1000" placeholder="Kullanıcının ekranına anlık bildirim olarak düşecek mesaj..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Gönder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endif %}
 {% if user.is_staff and yonetim_ozet %}
 <script>
+function mesajModalAc(aliciId) {
+    const sel = document.getElementById('hizliMesajAlici');
+    if (sel && aliciId !== undefined) sel.value = String(aliciId);
+    const modalEl = document.getElementById('hizliMesajModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     const govde = document.getElementById('hizliYonetimGovde');
     const btnText = document.getElementById('hizliYonetimBtnText');

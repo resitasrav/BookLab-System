@@ -38,6 +38,8 @@ from .models import (
     Duyuru,
     OnayBekleyenler,
     AktifKullanicilar,
+    KullaniciMesaji,
+    SohbetMesaji,
 )
 
 logger = logging.getLogger('admin_operations')
@@ -216,3 +218,23 @@ class DuyuruAdmin(admin.ModelAdmin):
         except Exception as e:
             messages.error(request, f"❌ Hata: {str(e)}")
         return safe_redirect(request)
+
+
+@admin.register(KullaniciMesaji)
+class KullaniciMesajiAdmin(admin.ModelAdmin):
+    list_display = ("alici", "baslik", "gonderen", "okundu_mu", "tarih")
+    list_filter = ("okundu_mu", "tarih")
+    search_fields = ("alici__username", "alici__first_name", "baslik", "icerik")
+    readonly_fields = ("tarih",)
+
+
+@admin.register(SohbetMesaji)
+class SohbetMesajiAdmin(admin.ModelAdmin):
+    list_display = ("gonderen", "icerik_ozet", "tarih")
+    list_filter = ("tarih",)
+    search_fields = ("gonderen__username", "gonderen__first_name", "icerik")
+    readonly_fields = ("tarih",)
+
+    def icerik_ozet(self, obj):
+        return obj.icerik[:70] + ("..." if len(obj.icerik) > 70 else "")
+    icerik_ozet.short_description = "Mesaj"

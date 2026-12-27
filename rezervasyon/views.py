@@ -35,3 +35,11 @@ from .views_management import (
     toplu_randevu,
     ariza_bildir_genel,
 )
+from .views_messaging import (
+    kullanici_mesaj_gonder,
+    mesajlarim_api,
+    mesaj_okundu_api,
+    sohbet_api,
+    sohbet_gonder_api,
+    sohbet_sil_api,
+)

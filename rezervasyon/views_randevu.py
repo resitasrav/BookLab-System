@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
@@ -15,7 +16,7 @@ from django.views.decorators.http import require_POST
 
 from django.contrib.auth.models import User
 from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
-from .models import Ariza, Cihaz, Duyuru, Laboratuvar, Randevu
+from .models import Ariza, Cihaz, Duyuru, KullaniciMesaji, Laboratuvar, Randevu
 from .view_helpers import (
     SLOT_DAKIKA,
     check_overlap,
@@ -115,16 +116,21 @@ def randevu_al(request, cihaz_id):
                     baslangic_saati=b_obj,
                     bitis_saati=bit_obj,
                 )
+                cache.delete_many([
+                    "badge_sayaclari",
+                    "booklab_istatistikler_genel",
+                    "booklab_istatistikler_admin",
+                ])
                 messages.success(request, f"Randevunuz {b_obj.strftime('%H:%M')} - {bit_obj.strftime('%H:%M')} arasına oluşturuldu ve onaylandı.")
                 return redirect("randevularim")
 
-    # Mevcut randevuları listele (Sadece Onay Bekleyen ve Onaylanmış olanlar)
+    # Mevcut randevuları listele (Çakışma engeliyle birebir tutarlı: Bekliyor, Onaylandı, Geldi)
     mevcut_randevular = (
         Randevu.objects
         .filter(
             cihaz=secilen_cihaz,
             tarih=secilen_tarih,
-            durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI],
+            durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI, Randevu.GELDI],
         )
         .select_related("kullanici")
         .order_by("baslangic_saati")
@@ -229,6 +235,14 @@ def randevularim(request):
             .order_by("-tarih")
         )
         cihazlar_qs = Cihaz.objects.select_related("lab").order_by("aktif_mi", "lab__isim", "isim")
+        mesaj_alici_listesi = list(
+            User.objects.exclude(id=request.user.id).order_by("-is_active", "first_name", "username")[:150]
+        )
+        son_gonderilen_mesajlar = list(
+            KullaniciMesaji.objects
+            .select_related("alici", "gonderen")
+            .order_by("-tarih")[:12]
+        )
         context["yonetim_ozet"] = {
             "onay_bekleyenler": list(bekleyen_qs[:8]),
             "onay_bekleyen_sayisi": bekleyen_qs.count(),
@@ -240,6 +254,8 @@ def randevularim(request):
             "acik_arizalar": list(acik_arizalar_qs[:8]),
             "acik_ariza_sayisi": acik_arizalar_qs.count(),
             "duyurular": list(Duyuru.objects.all().order_by("-tarih")[:6]),
+            "mesaj_alici_listesi": mesaj_alici_listesi,
+            "son_gonderilen_mesajlar": son_gonderilen_mesajlar,
         }
 
     return render(request, "randevularim.html", context)
@@ -315,6 +331,11 @@ def randevu_iptal(request, randevu_id):
     if randevu.durum in [Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI]:
         randevu.durum = Randevu.IPTAL
         randevu.save()
+        cache.delete_many([
+            "badge_sayaclari",
+            "booklab_istatistikler_genel",
+            "booklab_istatistikler_admin",
+        ])
         messages.success(request, "Randevunuz başarıyla iptal edildi.")
     else:
         messages.error(request, "Bu randevu şu anki durumu nedeniyle iptal edilemez.")

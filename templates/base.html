@@ -55,6 +55,9 @@
     <link rel="stylesheet" href="{% static 'css/booklab-base.css' %}">
     <link rel="stylesheet" href="{% static 'css/booklab-corporate.css' %}">
     <link rel="stylesheet" href="{% static 'css/booklab-themes.css' %}">
+    {% if user.is_authenticated %}
+    <link rel="stylesheet" href="{% static 'css/booklab-chat.css' %}">
+    {% endif %}
     {% block extra_css %}{% endblock %}
     <script>
         (function () {
@@ -175,6 +178,19 @@
                     </li>
 
                     {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <button type="button"
+                                    class="nav-comm-btn"
+                                    id="booklabCommBtn"
+                                    data-bs-toggle="offcanvas"
+                                    data-bs-target="#booklabCommDrawer"
+                                    aria-controls="booklabCommDrawer"
+                                    title="Genel Sohbet ve Yönetici Mesajları">
+                                <i class="bi bi-chat-dots-fill"></i>
+                                <span class="d-lg-none d-xl-inline">Sohbet</span>
+                                <span class="nav-comm-badge d-none tabular-nums" id="booklabCommNavBadge">0</span>
+                            </button>
+                        </li>
                         {% if user.is_staff %}
                         <li class="nav-item">
                             <a href="{% url 'egitmen_paneli' %}" class="nav-staff-btn primary">
@@ -247,6 +263,7 @@
             <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
                 <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
                     <span class="fw-semibold text-dark">BookLab</span>
+                    <span class="badge bg-light text-secondary border fw-semibold" style="font-size: 0.7rem;">v2.0.0</span>
                     <span class="text-muted">&copy; {% now "Y" %}</span>
                     {% if user.is_authenticated %}
                     <span class="footer-divider d-none d-sm-inline-block"></span>
@@ -296,9 +313,91 @@
             </div>
         </div>
     </div>
+
+    <!-- ANLIK GENEL SOHBET VE YÖNETİCİ MESAJLARI ÇEKMECESİ -->
+    <div class="offcanvas offcanvas-end booklab-comm-drawer"
+         tabindex="-1"
+         id="booklabCommDrawer"
+         aria-labelledby="booklabCommTitle"
+         data-sohbet-url="{% url 'sohbet_api' %}"
+         data-sohbet-gonder-url="{% url 'sohbet_gonder_api' %}"
+         data-sohbet-sil-base="{% url 'sohbet_sil_api' 0 %}"
+         data-mesajlarim-url="{% url 'mesajlarim_api' %}"
+         data-mesaj-okundu-url="{% url 'mesaj_okundu_api' %}">
+        <div class="booklab-comm-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-chat-square-text-fill text-primary"></i>
+                <h6 class="fw-bold mb-0" id="booklabCommTitle">BookLab İletişim</h6>
+                <span class="booklab-online-pill">
+                    <span class="booklab-online-dot"></span>
+                    <span id="booklabOnlineCount">1 çevrimiçi</span>
+                </span>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Kapat"></button>
+        </div>
+
+        <div class="booklab-comm-tabs" role="tablist">
+            <button type="button" class="booklab-comm-tab active" data-comm-tab="sohbet">
+                <i class="bi bi-people"></i> Genel Sohbet
+                <span class="booklab-comm-tab-badge d-none" id="booklabChatTabBadge">0</span>
+            </button>
+            <button type="button" class="booklab-comm-tab" data-comm-tab="mesajlar">
+                <i class="bi bi-envelope-paper"></i> Yönetici Mesajı
+                <span class="booklab-comm-tab-badge d-none" id="booklabInboxTabBadge">0</span>
+            </button>
+        </div>
+
+        <!-- SEKME 1: GENEL SOHBET -->
+        <div class="booklab-comm-pane" id="booklabPaneSohbet">
+            <div class="booklab-chat-feed" id="booklabChatFeed"></div>
+            <div class="booklab-chat-composer">
+                <div class="booklab-chat-error d-none" id="booklabChatError"></div>
+                <form id="booklabChatForm" class="d-flex gap-2" autocomplete="off">
+                    <input type="text"
+                           id="booklabChatInput"
+                           class="form-control form-control-sm"
+                           placeholder="Genel bilgi veya not paylaşın..."
+                           maxlength="500"
+                           required>
+                    <button type="submit" class="btn btn-primary btn-sm px-3 flex-shrink-0" title="Gönder">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- SEKME 2: YÖNETİCİDEN GELEN SİSTEM MESAJLARI -->
+        <div class="booklab-comm-pane d-none" id="booklabPaneMesajlar">
+            <div class="booklab-inbox-toolbar">
+                <span class="text-muted fw-semibold">Size özel sistem mesajları</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="booklabMarkAllReadBtn">
+                    Tümünü okundu yap
+                </button>
+            </div>
+            <div class="booklab-inbox-feed" id="booklabInboxFeed"></div>
+        </div>
+    </div>
+
+    <!-- YENİ YÖNETİCİ MESAJI ANLIK BİLDİRİMİ -->
+    <div class="booklab-direkt-toast d-none" id="booklabDirektToast" role="status" aria-live="polite">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-envelope-exclamation-fill text-danger"></i>
+                <strong class="small" id="booklabDirektToastTitle">Yönetici Mesajı</strong>
+            </div>
+            <button type="button" class="btn-close btn-sm" onclick="booklabDirektToastKapat()" aria-label="Kapat"></button>
+        </div>
+        <p class="small text-secondary mb-2 text-truncate" id="booklabDirektToastBody"></p>
+        <button type="button" class="btn btn-primary btn-sm py-1 px-3" onclick="booklabMesajlariAc()">
+            Mesajı Görüntüle
+        </button>
+    </div>
     {% endif %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% if user.is_authenticated %}
+    <script src="{% static 'js/booklab-chat.js' %}"></script>
+    {% endif %}
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {

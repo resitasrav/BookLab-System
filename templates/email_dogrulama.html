@@ -1,117 +1,97 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}E-Posta Doğrulama — BookLab{% endblock %}
 {% block extra_css %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/pages/email_dogrulama.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/auth-modern.css' %}">
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container">
-    <div class="row justify-content-center align-items-center" style="min-height: 80vh;">
-        <div class="col-md-6 col-lg-5">
-            <div class="card shadow-lg verify-card">
-                
-                <div class="verify-header text-center">
-                    <div class="mb-3 display-6">
-                        <i class="bi bi-envelope-check-fill"></i>
-                    </div>
-                    <h3 class="fw-bold mb-1">{{ baslik|default:"Hesabınızı Doğrulayın" }}</h3>
-                    <p class="small opacity-75 mb-0">{{ aciklama|default:"Güvenliğiniz için son bir adım kaldı" }}</p>
-                </div>
-
-                <div class="card-body p-4 p-lg-5 text-center">
-                    
-                    {% if messages %}
-                    {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} border-0 shadow-sm rounded-4 mb-4">
-                        <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
-                    </div>
-                    {% endfor %}
-                    {% endif %}
-
-                    <p class="text-muted mb-4">
-                        E-posta adresinize gönderilen <br>
-                        <span class="badge bg-light text-primary border px-3 py-2 mt-2 fs-6">6 haneli kodu</span> <br>
-                        aşağıdaki alana giriniz.
-                    </p>
-                    <div class="mt-3 mb-2">
-                    <span class="badge rounded-pill bg-warning text-dark px-3 py-2" id="timer-container">
-                        Kalan Süre: <span id="countdown">01:00</span>
-                    </span>
-                    </div>
-                    <form method="POST" autocomplete="off">
-                        {% csrf_token %}
-                        <div class="mb-4">
-                            <label for="kod" class="form-label fw-bold text-dark d-none">Doğrulama Kodu</label>
-                            <input type="text" name="kod" 
-                                   class="form-control text-center code-input shadow-sm" 
-                                   placeholder="000000"
-                                   maxlength="6" 
-                                   pattern="\d{6}" 
-                                   inputmode="numeric"
-                                   required 
-                                   autofocus>
-                        </div>
-                        
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-primary btn-verify text-white">
-                                Doğrula ve Giriş Yap <i class="bi bi-shield-lock-fill ms-2"></i>
-                            </button>
-                        </div>
-                    </form>
-
-                    <div class="mt-4 pt-3 border-top">
-                        <p class="small text-muted mb-0">
-                            Kod gelmedi mi? <br>
-                           <a href="{% url 'kod_tekrar_gonder' %}" class="text-decoration-none fw-bold text-info">
-                            Kodu Tekrar Gönder
-                        </a>
-                    </div>
-                </div>
+<div class="auth-shell">
+    <div class="card auth-card auth-card-sm">
+        <div class="auth-header">
+            <div class="auth-header-brand">
+                <i class="bi bi-envelope-check-fill"></i>
             </div>
+            <h1 class="auth-title">{{ baslik|default:"E-Posta Doğrulama" }}</h1>
+            <p class="auth-subtitle">
+                {{ aciklama|default:"E-posta adresinize gönderilen 6 haneli kodu giriniz." }}
+            </p>
+            {% if hedef_email %}
+            <div class="mt-2 small fw-semibold text-primary">
+                <i class="bi bi-envelope me-1"></i>{{ hedef_email }}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="auth-body text-center">
+            <div class="mb-3">
+                <span class="auth-timer-pill" id="timer-container">
+                    <i class="bi bi-clock"></i>
+                    Kalan Süre: <span id="countdown">--:--</span>
+                </span>
+            </div>
+
+            <form method="POST" autocomplete="off">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label for="kod" class="visually-hidden">6 Haneli Doğrulama Kodu</label>
+                    <input type="text"
+                           id="kod"
+                           name="kod"
+                           class="form-control auth-otp-input"
+                           placeholder="000000"
+                           maxlength="6"
+                           pattern="\d{6}"
+                           inputmode="numeric"
+                           required
+                           autofocus>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-submit-btn w-100 btn-verify">
+                    Kodu Doğrula <i class="bi bi-check2-circle ms-1"></i>
+                </button>
+            </form>
+        </div>
+
+        <div class="auth-footer">
+            Kod gelmedi mi veya süresi doldu mu?
+            <a href="{% url 'kod_tekrar_gonder' %}" class="fw-semibold text-primary text-decoration-none ms-1">
+                Tekrar Gönder
+            </a>
         </div>
     </div>
 </div>
-    <script>
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
-                }
-            }
-            return cookieValue;
-        }
-        window.CSRF_TOKEN = getCookie('csrftoken');
-    </script>
-    <script>
-    let timeLeft = Number("{{ kod_suresi_saniye|default:600 }}");
+
+<script>
+(function () {
+    let timeLeft = parseInt("{{ kod_suresi_saniye|default:600|stringformat:'d' }}", 10);
+    if (Number.isNaN(timeLeft)) timeLeft = 600;
     const countdownElement = document.getElementById('countdown');
     const timerContainer = document.getElementById('timer-container');
     const verifyBtn = document.querySelector('.btn-verify');
 
-    const timer = setInterval(() => {
+    function renderTime() {
         if (timeLeft <= 0) {
-            clearInterval(timer);
-            countdownElement.innerHTML = "Süre Doldu!";
-            timerContainer.classList.replace('bg-warning', 'bg-danger');
-            timerContainer.classList.add('text-white');
-            
-            // Süre dolunca butonu pasif yap (Opsiyonel)
-            verifyBtn.disabled = true;
-            verifyBtn.innerHTML = 'Süre Doldu <i class="bi bi-exclamation-triangle-fill ms-2"></i>';
-        } else {
-            let minutes = Math.floor(timeLeft / 60);
-            let seconds = timeLeft % 60;
-            seconds = seconds < 10 ? '0' + seconds : seconds;
-            countdownElement.innerHTML = `${String(minutes).padStart(2, '0')}:${seconds}`;
+            countdownElement.textContent = "Süre Doldu";
+            timerContainer.classList.add('expired');
+            if (verifyBtn) {
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = 'Süre Doldu — Tekrar Gönderin';
+            }
+            return false;
         }
-        timeLeft -= 1;
-    }, 1000);
-    </script>
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        countdownElement.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        return true;
+    }
+
+    if (renderTime()) {
+        const timer = setInterval(function () {
+            timeLeft -= 1;
+            if (!renderTime()) clearInterval(timer);
+        }, 1000);
+    }
+})();
+</script>
 {% endblock %}
