@@ -110,7 +110,7 @@
                             Randevuyu Oluştur
                         </button>
                         <a id="topluRandevuLink"
-                           href="{% url 'toplu_randevu' %}?cihaz={{ cihaz.id }}&tarih={{ secilen_tarih }}"
+                           href="{% url 'toplu_randevu' %}?cihaz={{ cihaz.id|stringformat:'d' }}&tarih={{ secilen_tarih }}"
                            class="btn btn-outline-primary px-3">
                             <i class="bi bi-grid-3x3-gap me-1"></i> Çoklu Saat Seç
                         </a>
@@ -130,7 +130,7 @@
     const topluLink = document.getElementById('topluRandevuLink');
     const basInput = document.getElementById('baslangicInput');
     const bitInput = document.getElementById('bitisInput');
-    const cihazId = '{{ cihaz.id }}';
+    const cihazId = '{{ cihaz.id|stringformat:"d" }}';
     const topluBaseUrl = '{% url "toplu_randevu" %}';
 
     function escapeHtml(text) {

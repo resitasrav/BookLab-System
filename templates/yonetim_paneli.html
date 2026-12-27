@@ -135,10 +135,10 @@
 
             <div id="pendingList">
                 {% for randevu in yaklasan_randevular %}
-                <div class="pending-item" id="item-{{ randevu.id }}" data-id="{{ randevu.id }}">
+                <div class="pending-item" id="item-{{ randevu.id|stringformat:'d' }}" data-id="{{ randevu.id|stringformat:'d' }}">
                     <input type="checkbox" class="form-check-input item-cb flex-shrink-0"
                            style="cursor:pointer;"
-                           value="{{ randevu.id }}"
+                           value="{{ randevu.id|stringformat:'d' }}"
                            onchange="onCheckboxChange()">
 
                     <span class="pending-avatar">
@@ -157,11 +157,11 @@
                     {% if randevu.durum == 'onay_bekleniyor' %}
                     <div class="d-flex gap-1 flex-shrink-0">
                         <button type="button" class="btn btn-success btn-sm px-2 py-1" title="Onayla"
-                                onclick="singleAction({{ randevu.id }}, 'onaylandi')">
+                                onclick="singleAction({{ randevu.id|stringformat:'d' }}, 'onaylandi')">
                             <i class="bi bi-check-lg"></i>
                         </button>
                         <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1" title="Reddet"
-                                onclick="singleAction({{ randevu.id }}, 'reddedildi')">
+                                onclick="singleAction({{ randevu.id|stringformat:'d' }}, 'reddedildi')">
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>

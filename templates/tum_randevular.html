@@ -105,7 +105,7 @@
 
                             <tr class="cb-row">
                                 <td class="cb-col ps-3">
-                                    <input type="checkbox" name="secilen_randevular" value="{{ randevu.id }}" class="form-check-input randevu-cb">
+                                    <input type="checkbox" name="secilen_randevular" value="{{ randevu.id|stringformat:'d' }}" class="form-check-input randevu-cb">
                                 </td>
                                 <td data-label="Kullanıcı" class="ps-2">
                                     <div class="fw-semibold text-dark small">

@@ -388,7 +388,7 @@
                                         {% endif %}
                                     </td>
                                     <td class="text-end pe-4">
-                                        <button type="button" class="btn btn-outline-danger btn-sm px-3" data-bs-toggle="modal" data-bs-target="#iptalModal{{ randevu.id }}">
+                                        <button type="button" class="btn btn-outline-danger btn-sm px-3" data-bs-toggle="modal" data-bs-target="#iptalModal{{ randevu.id|stringformat:'d' }}">
                                             İptal Et
                                         </button>
                                     </td>
@@ -460,7 +460,7 @@
 </div>
 
 {% for randevu in aktif_randevular %}
-<div class="modal fade" id="iptalModal{{ randevu.id }}" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="iptalModal{{ randevu.id|stringformat:'d' }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
             <div class="modal-header border-bottom">

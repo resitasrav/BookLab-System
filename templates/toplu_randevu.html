@@ -38,7 +38,7 @@
                 <select name="cihaz" class="form-select" onchange="this.form.submit()">
                     <option value="">Cihaz seçin...</option>
                     {% for c in cihazlar %}
-                    <option value="{{ c.id }}" {% if secili_cihaz_id == c.id|stringformat:"s" %}selected{% endif %}>
+                    <option value="{{ c.id|stringformat:'d' }}" {% if secili_cihaz_id == c.id|stringformat:"s" %}selected{% endif %}>
                         {{ c.lab.isim }} — {{ c.isim }}
                     </option>
                     {% endfor %}
@@ -62,7 +62,7 @@
     <!-- 2. ADIM: KULLANICI + TÜM 24 SAAT SLOT IZGARASI -->
     <form method="POST" action="{% url 'toplu_randevu' %}">
         {% csrf_token %}
-        <input type="hidden" name="cihaz" value="{{ secili_cihaz.id }}">
+        <input type="hidden" name="cihaz" value="{{ secili_cihaz.id|stringformat:'d' }}">
         <input type="hidden" name="tarih" value="{{ secili_tarih }}">
 
         <div class="card mb-3 p-3">
@@ -73,7 +73,7 @@
                     <select name="kullanici" class="form-select form-select-sm" required>
                         <option value="">Kullanıcı seçin...</option>
                         {% for u in kullanicilar %}
-                        <option value="{{ u.id }}" {% if secili_kullanici_id == u.id|stringformat:"s" %}selected{% endif %}>
+                        <option value="{{ u.id|stringformat:'d' }}" {% if secili_kullanici_id == u.id|stringformat:"s" %}selected{% endif %}>
                             {{ u.get_full_name|default:u.username }} (@{{ u.username }})
                         </option>
                         {% endfor %}
@@ -138,7 +138,7 @@
                                     <div class="slot-grid">
                                         {% for slot in grup.slotlar %}
                                         <div class="slot-chip {% if slot.pasif %}slot-pasif{% endif %}"
-                                             data-mins="{{ slot.mins }}" data-deger="{{ slot.deger }}"
+                                             data-mins="{{ slot.mins|stringformat:'d' }}" data-deger="{{ slot.deger }}"
                                              {% if not slot.pasif %}role="button" tabindex="0"{% endif %}>
                                             <span class="slot-deger">{{ slot.deger }}</span>
                                         </div>
@@ -164,7 +164,7 @@
                                     <div class="slot-grid">
                                         {% for slot in grup.slotlar %}
                                         <div class="slot-chip {% if slot.pasif %}slot-pasif{% endif %}"
-                                             data-mins="{{ slot.mins }}" data-deger="{{ slot.deger }}"
+                                             data-mins="{{ slot.mins|stringformat:'d' }}" data-deger="{{ slot.deger }}"
                                              {% if not slot.pasif %}role="button" tabindex="0"{% endif %}>
                                             <span class="slot-deger">{{ slot.deger }}</span>
                                         </div>
@@ -208,9 +208,24 @@
     const ipucu = document.getElementById('ipucu');
     if (!inputKap) return;
 
+    function chipMins(chip) {
+        const deger = chip.dataset.deger || '';
+        if (deger.includes(':')) {
+            const parts = deger.split(':');
+            const h = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            if (!Number.isNaN(h) && !Number.isNaN(m)) return h * 60 + m;
+        }
+        return parseInt(String(chip.dataset.mins || '0').replace(/\D/g, ''), 10);
+    }
+
     const chipler = Array.from(document.querySelectorAll('.slot-chip'));
     const haritaMins = new Map();
-    chipler.forEach(c => haritaMins.set(Number(c.dataset.mins), c));
+    chipler.forEach(c => {
+        const m = chipMins(c);
+        c.dataset.minsInt = String(m);
+        haritaMins.set(m, c);
+    });
 
     let bekleyenBas = null;
     let hoverMins = null;
@@ -333,7 +348,7 @@
 
     function chipTikla(chip) {
         if (chip.classList.contains('slot-pasif')) return;
-        const mins = Number(chip.dataset.mins);
+        const mins = parseInt(chip.dataset.minsInt, 10);
         if (aralikIcindeMi(mins)) return;
 
         if (bekleyenBas === null) {
@@ -364,7 +379,7 @@
         chip.addEventListener('click', () => chipTikla(chip));
         chip.addEventListener('mouseenter', () => {
             if (bekleyenBas !== null) {
-                hoverMins = Number(chip.dataset.mins);
+                hoverMins = parseInt(chip.dataset.minsInt, 10);
                 onizlemeGuncelle();
             }
         });

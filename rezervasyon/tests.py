@@ -227,6 +227,15 @@ class TopluRandevuTestleri(TestCase):
         # Toplam 2 randevu: 1 önceden + 1 yeni (10:00-10:20); çakışan aralık atlandı
         self.assertEqual(Randevu.objects.filter(cihaz=self.cihaz, tarih=self.ileri).count(), 2)
 
+    def test_1000_dakika_uzeri_slot_binlik_ayracla_bozulmaz(self):
+        # 18:50 = 1130 dk; USE_THOUSAND_SEPARATOR=True iken '1.130' degil '1130' basilmali
+        self.client.force_login(self.admin)
+        resp = self.client.get(f"/yonetim/toplu-randevu/?cihaz={self.cihaz.id}&tarih={self.ileri}")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertIn('data-mins="1130"', html)
+        self.assertNotIn('data-mins="1.130"', html)
+
 
 @override_settings(OZEL_GUN_OTOMATIK_CEK=False)
 class OzelGunTestleri(TestCase):
