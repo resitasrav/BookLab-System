@@ -18,7 +18,7 @@ class Command(BaseCommand):
     help = "48 saat gecmis onayli randevulari otomatik 'geldi' olarak isaretler."
 
     def handle(self, *args, **options):
-        guncellenen = otomatik_geldi_isaretle()
+        guncellenen = otomatik_geldi_isaretle(force=True)
         self.stdout.write(
             self.style.SUCCESS(f"{guncellenen} randevu otomatik 'geldi' olarak isaretlendi.")
         )

@@ -22,9 +22,11 @@ from django.views.decorators.http import require_POST
 
 from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
 from .forms import ArizaFormu
+from .image_utils import gorsel_optimize_et
 from .models import Laboratuvar, Cihaz, Randevu, Profil, Ariza, Duyuru
 from .view_helpers import (
     SLOT_DAKIKA,
+    araliklari_birlestir,
     check_overlap,
     otomatik_geldi_isaretle,
 )
@@ -33,7 +35,11 @@ logger = logging.getLogger(__name__)
 
 
 def _badge_cache_temizle():
-    cache.delete("badge_sayaclari")
+    cache.delete_many([
+        "badge_sayaclari",
+        "booklab_istatistikler_genel",
+        "booklab_istatistikler_admin",
+    ])
 
 
 def _guvenli_donus(request, fallback="egitmen_paneli"):
@@ -254,13 +260,22 @@ def toplu_randevu(request):
             kullanici = get_object_or_404(User, id=secili_kullanici_id)
         else:
             kullanici = request.user
-        # Her aralık "HH:MM-HH:MM" biçiminde gelir: ilk tıklanan slot başlangıç,
-        # ikinci tıklanan slotun bitişi de aralığın bitişidir (tek randevu).
         secilen_araliklar = request.POST.getlist('aralik')  # ["09:00-09:30", ...]
         simdi = timezone.now()
         olusturulan = atlanan = 0
 
+        # Tek DB sorgusu + bellek içi çakışma kontrolü + tek bulk_create (3*M sorgu yerine 2 sorgu)
         with transaction.atomic():
+            mevcut_araliklar = list(
+                Randevu.objects.filter(
+                    cihaz=secili_cihaz,
+                    tarih=secili_tarih,
+                    durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI, Randevu.GELDI],
+                ).values_list("baslangic_saati", "bitis_saati")
+            )
+            kabul_edilenler = []
+            yeni_randevular = []
+
             for aralik in secilen_araliklar:
                 try:
                     bas_str, bit_str = aralik.split('-', 1)
@@ -268,25 +283,36 @@ def toplu_randevu(request):
                     bit = datetime.strptime(bit_str.strip(), "%H:%M").time()
                 except (ValueError, AttributeError):
                     continue
-                # Bitiş başlangıçtan sonra olmalı ve 10 dk hizalı olmalı
                 if bit <= b or b.minute % SLOT_DAKIKA or bit.minute % SLOT_DAKIKA:
                     atlanan += 1
                     continue
                 baslangic_dt = timezone.make_aware(datetime.combine(secili_tarih, b))
-                # Geçmiş veya çakışan aralıkları atla
-                if baslangic_dt < simdi or check_overlap(secili_cihaz, secili_tarih, b, bit):
+                if baslangic_dt < simdi:
                     atlanan += 1
                     continue
-                Randevu.objects.create(
-                    kullanici=kullanici,
-                    cihaz=secili_cihaz,
-                    tarih=secili_tarih,
-                    baslangic_saati=b,
-                    bitis_saati=bit,
-                    durum=Randevu.ONAYLANDI,
-                    onaylayan_admin=request.user,
+                cakisiyor = any(db < bit and de > b for (db, de) in mevcut_araliklar) or any(
+                    db < bit and de > b for (db, de) in kabul_edilenler
                 )
-                olusturulan += 1
+                if cakisiyor:
+                    atlanan += 1
+                    continue
+
+                kabul_edilenler.append((b, bit))
+                yeni_randevular.append(
+                    Randevu(
+                        kullanici=kullanici,
+                        cihaz=secili_cihaz,
+                        tarih=secili_tarih,
+                        baslangic_saati=b,
+                        bitis_saati=bit,
+                        durum=Randevu.ONAYLANDI,
+                        onaylayan_admin=request.user,
+                    )
+                )
+
+            if yeni_randevular:
+                Randevu.objects.bulk_create(yeni_randevular)
+                olusturulan = len(yeni_randevular)
 
         if olusturulan:
             _badge_cache_temizle()
@@ -300,36 +326,44 @@ def toplu_randevu(request):
         geri = f"{reverse('toplu_randevu')}?cihaz={secili_cihaz.id}&tarih={secili_tarih.isoformat()}&kullanici={secili_kullanici_id}"
         return redirect(geri)
 
-    # --- GET: slot ızgarasını hazırla (cihaz + tarih seçiliyse) ---
+    # --- GET: slot ızgarasını hazırla — O(S + K) two-pointer interval sweep ---
     saat_gruplari = []
     if secili_cihaz:
-        # O gün için dolu aralıkları tek sorguda çek
-        dolu_araliklar = list(
+        ham_dolu = list(
             Randevu.objects.filter(
                 cihaz=secili_cihaz,
                 tarih=secili_tarih,
                 durum__in=[Randevu.ONAY_BEKLENIYOR, Randevu.ONAYLANDI, Randevu.GELDI],
             ).values_list('baslangic_saati', 'bitis_saati')
         )
+        dolu_araliklar = araliklari_birlestir(ham_dolu)
+        dolu_len = len(dolu_araliklar)
+        dolu_idx = 0
+
         simdi = timezone.now()
         gun_basi = datetime.combine(secili_tarih, datetime.min.time())
         gun_sonu = gun_basi + timedelta(days=1)
 
         cur = gun_basi
-        saat_map = {}  # "HH" -> [slot, ...]
-        # Son blok 23:50 (bitişi 24:00 olur); "< gun_sonu" ile bunu da dahil ederiz
-        # ancak 24:00 bitişi geçersiz olduğundan ızgaranın son bloğunu pasif bırakırız.
+        saat_map = {}
         while cur < gun_sonu:
             b = cur.time()
             bitis_dt = cur + timedelta(minutes=SLOT_DAKIKA)
             bit = bitis_dt.time()
-            son_blok = bitis_dt >= gun_sonu  # 23:50 → bitişi gün sınırını aşar
-            dolu = any(db < bit and de > b for (db, de) in dolu_araliklar) if not son_blok else False
+            son_blok = bitis_dt >= gun_sonu
+
+            dolu = False
+            if not son_blok:
+                while dolu_idx < dolu_len and dolu_araliklar[dolu_idx][1] <= b:
+                    dolu_idx += 1
+                if dolu_idx < dolu_len and dolu_araliklar[dolu_idx][0] < bit:
+                    dolu = True
+
             gecmis = timezone.make_aware(cur) < simdi
             grup = b.strftime('%H')
             saat_map.setdefault(grup, []).append({
                 'deger': b.strftime('%H:%M'),
-                'mins': b.hour * 60 + b.minute,  # gün başından dakika ofseti
+                'mins': b.hour * 60 + b.minute,
                 'pasif': dolu or gecmis or son_blok,
             })
             cur = bitis_dt
@@ -506,7 +540,7 @@ def cihaz_ekle(request):
         isim=isim,
         aciklama=aciklama,
         aktif_mi=aktif_mi,
-        resim=resim,
+        resim=gorsel_optimize_et(resim) if resim else None,
     )
     _badge_cache_temizle()
     messages.success(request, f"'{isim}' cihazı {lab.isim} laboratuvarına eklendi.")
@@ -543,7 +577,7 @@ def lab_ekle(request):
     Laboratuvar.objects.create(
         isim=isim,
         aciklama=aciklama,
-        resim=resim,
+        resim=gorsel_optimize_et(resim) if resim else None,
         kullanim_kilavuzu=kilavuz,
     )
     messages.success(request, f"'{isim}' laboratuvarı oluşturuldu.")
@@ -573,7 +607,7 @@ def lab_guncelle(request, lab_id):
         lab.resim.delete(save=False)
         lab.resim = None
     if resim:
-        lab.resim = resim
+        lab.resim = gorsel_optimize_et(resim)
 
     if request.POST.get("kilavuz_kaldir") == "on" and lab.kullanim_kilavuzu:
         lab.kullanim_kilavuzu.delete(save=False)
@@ -615,7 +649,7 @@ def duyuru_ekle(request):
     Duyuru.objects.create(
         baslik=baslik,
         icerik=icerik,
-        gorsel=gorsel,
+        gorsel=gorsel_optimize_et(gorsel) if gorsel else None,
         kapatilabilir_mi=kapatilabilir_mi,
         aktif_mi=True,
     )

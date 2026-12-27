@@ -4,6 +4,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -20,6 +21,8 @@ EMAIL_DOGRULAMA_KOD_SURESI_DAKIKA = getattr(settings, "EMAIL_DOGRULAMA_KOD_SURES
 # kalan (iptal/reddedilmemiş ve "gelmedi" işaretlenmemiş) randevular otomatik
 # olarak "geldi" sayılır.
 OTOMATIK_GELDI_SURESI_SAAT = getattr(settings, "OTOMATIK_GELDI_SURESI_SAAT", 48)
+OTOMATIK_GELDI_THROTTLE_SANIYE = getattr(settings, "OTOMATIK_GELDI_THROTTLE_SANIYE", 600)
+OTOMATIK_GELDI_CACHE_KEY = "booklab_otomatik_geldi_son_calisma"
 # Randevu saatlerinin yuvarlanacağı dilim (dakika). 10 => 09:00, 09:10, 09:20...
 SLOT_DAKIKA = getattr(settings, "SLOT_DAKIKA", 10)
 
@@ -98,23 +101,35 @@ def saat_yuvarla(dt, slot_dakika=SLOT_DAKIKA):
     return dt.replace(minute=yuvarlanmis, second=0, microsecond=0)
 
 
-def otomatik_geldi_isaretle():
+def araliklari_birlestir(araliklar):
+    """Çakışan veya bitişik (baslangic, bitis) zaman aralıklarını O(K log K) sürede birleştirir."""
+    sirali = sorted(araliklar, key=lambda x: (x[0], x[1]))
+    birlesik = []
+    for bas, bit in sirali:
+        if birlesik and bas <= birlesik[-1][1]:
+            if bit > birlesik[-1][1]:
+                birlesik[-1] = (birlesik[-1][0], bit)
+        else:
+            birlesik.append((bas, bit))
+    return birlesik
+
+
+def otomatik_geldi_isaretle(*, force: bool = False):
     """TURKCE ARAMA: otomatik geldi, 48 saat kurali.
 
     Bitiminden `OTOMATIK_GELDI_SURESI_SAAT` saatten fazla gecmis ve hala
-    "onaylandi" durumunda kalan (iptal/reddedilmemis ve "gelmedi"
-    isaretlenmemis) randevulari otomatik olarak "geldi" yapar.
+    "onaylandi" durumunda kalan randevulari otomatik olarak "geldi" yapar.
 
-    Yonetici daha sonra istedigi zaman "gelmedi"ye cevirebilir; bu fonksiyon
-    yalnizca "onaylandi" durumundakilere dokunur, idempotenttir.
-
-    Donus: guncellenen randevu sayisi (int).
+    Düşük bütçeli sunucularda her GET isteğinde DB yazma kilidi açmamak için
+    `force=False` (varsayılan) çağrıları 10 dakikalık önbellek kapısı ile
+    sınırlandırılır (O(1)). Cron komutu ve testler `force=True` geçebilir.
     """
+    if not force and cache.get(OTOMATIK_GELDI_CACHE_KEY):
+        return 0
+
     simdi = timezone.now()
     sinir = simdi - timedelta(hours=OTOMATIK_GELDI_SURESI_SAAT)
 
-    # Kaba on filtre: en gec sinir tarihinde ya da oncesinde olan randevular.
-    # (Gun ici saat kontrolu Python tarafinda kesinlestirilir.)
     adaylar = Randevu.objects.filter(
         durum=Randevu.ONAYLANDI,
         tarih__lte=sinir.date(),
@@ -128,6 +143,9 @@ def otomatik_geldi_isaretle():
         if bitis_dt + timedelta(hours=OTOMATIK_GELDI_SURESI_SAAT) <= simdi:
             guncellenecek_ids.append(r.id)
 
-    if not guncellenecek_ids:
-        return 0
-    return Randevu.objects.filter(id__in=guncellenecek_ids).update(durum=Randevu.GELDI)
+    guncellenen = 0
+    if guncellenecek_ids:
+        guncellenen = Randevu.objects.filter(id__in=guncellenecek_ids).update(durum=Randevu.GELDI)
+
+    cache.set(OTOMATIK_GELDI_CACHE_KEY, True, OTOMATIK_GELDI_THROTTLE_SANIYE)
+    return guncellenen

@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.core.mail import EmailMultiAlternatives, send_mail
+from django.core.mail import EmailMultiAlternatives, get_connection, send_mail
 from django.core.validators import validate_email
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -95,56 +95,54 @@ def excel_indir(modeladmin, request, queryset):
 
 @admin.action(description="📧 Bilgilendirme Maili Gönder")
 def mail_gonder(modeladmin, request, queryset):
-    """Seçili nesnelere bilgilendirme maili gönderi"""
+    """Seçili nesnelere tek SMTP bağlantısı (connection pooling) üzerinden bilgilendirme maili gönderir."""
     try:
         sayac = 0
         hatali = 0
-        
+        mesajlar = []
+
         for obj in queryset:
             user = obj.kullanici if hasattr(obj, "kullanici") else obj
-            
             if not hasattr(user, 'email') or not user.email:
                 hatali += 1
                 continue
-            
-            try:
-                # HTML şablonu render et
-                html_content = render_to_string(
-                    "emails/bilgilendirme.html",
-                    {
-                        "ad": user.get_full_name() or user.username,
-                        "mesaj": "Hesabınızla ilgili önemli bir bildirimi size göndermekteyiz.",
-                    }
-                )
-                
-                # Düz metin versiyonu oluştur
-                text_content = strip_tags(html_content)
-                
-                # Email nesnesini oluştur
-                email_obj = EmailMultiAlternatives(
-                    subject="BookLab Sistemi - Bilgilendirme",
-                    body=text_content,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    to=[user.email],
-                )
-                
-                # HTML versiyonunu ekle
-                email_obj.attach_alternative(html_content, "text/html")
-                email_obj.send()
-                
-                sayac += 1
-            except Exception:
-                hatali += 1
-        
+
+            html_content = render_to_string(
+                "emails/bilgilendirme.html",
+                {
+                    "ad": user.get_full_name() or user.username,
+                    "mesaj": "Hesabınızla ilgili önemli bir bildirimi size göndermekteyiz.",
+                }
+            )
+            text_content = strip_tags(html_content)
+            email_obj = EmailMultiAlternatives(
+                subject="BookLab Sistemi - Bilgilendirme",
+                body=text_content,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[user.email],
+            )
+            email_obj.attach_alternative(html_content, "text/html")
+            mesajlar.append(email_obj)
+
+        if mesajlar:
+            with get_connection() as connection:
+                for email_obj in mesajlar:
+                    try:
+                        email_obj.connection = connection
+                        email_obj.send()
+                        sayac += 1
+                    except Exception:
+                        hatali += 1
+
         if sayac > 0:
-            modeladmin.message_user(request, f"✅ {sayac} kullanıcıya mail gönderildi.", messages.SUCCESS)
+            modeladmin.message_user(request, f"{sayac} kullanıcıya mail gönderildi.", messages.SUCCESS)
         if hatali > 0:
-            modeladmin.message_user(request, f"⚠️ {hatali} hata oluştu.", messages.WARNING)
-        
+            modeladmin.message_user(request, f"{hatali} gönderimde hata oluştu.", messages.WARNING)
+
         logger.info(f"Mass Mail: {request.user.username} - {sayac} gönderilen")
     except Exception as e:
         logger.error(f"Mail Gönderme Hatası: {str(e)}")
-        modeladmin.message_user(request, "❌ Mail gönderme hatası!", messages.ERROR)
+        modeladmin.message_user(request, "Mail gönderme hatası!", messages.ERROR)
 
 @admin.action(description="📧 Özel Mail Gönder")
 def ozel_mail_action(modeladmin, request, queryset):

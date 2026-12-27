@@ -54,6 +54,7 @@ DANGER_INK = colors.HexColor("#B42318")
 FONT_REGULAR = "BookLabSans"
 FONT_BOLD = "BookLabSansBold"
 _FONTS_REGISTERED = False
+MAX_EXPORT_SATIR = 5000
 
 
 def _find_font_path(filename: str) -> str | None:
@@ -187,7 +188,8 @@ def randevu_pdf_olustur(
 ) -> HttpResponse:
     """Kurumsal, tam Türkçe destekli BookLab PDF raporu üretir."""
     font_reg, font_bold = _ensure_pdf_fonts()
-    kayitlar = list(randevular)
+    # Düşük RAM'li sunucularda OOM önlemek için üst sınır
+    kayitlar = list(randevular[:MAX_EXPORT_SATIR]) if hasattr(randevular, "__getitem__") else list(randevular)[:MAX_EXPORT_SATIR]
     simdi = timezone.localtime()
 
     user_tag = kullanici.username.upper() if kullanici else "GENEL"
@@ -614,7 +616,7 @@ def randevu_excel_olustur(
     filename: str = "BookLab_Randevular.xlsx",
 ) -> HttpResponse:
     """BookLab kurumsal tasarımlı, 2 sayfalı (Randevular + Özet) .xlsx dosyası üretir."""
-    kayitlar = list(randevular)
+    kayitlar = list(randevular[:MAX_EXPORT_SATIR]) if hasattr(randevular, "__getitem__") else list(randevular)[:MAX_EXPORT_SATIR]
     simdi = timezone.localtime()
     hazirlayan = (kullanici.get_full_name() or kullanici.username) if kullanici else "BookLab"
 

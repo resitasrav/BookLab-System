@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from .models import Ariza, Cihaz, Duyuru, Laboratuvar, Randevu
 from .ozel_gunler import ozel_gun_getir
-from .view_helpers import otomatik_geldi_isaretle, saat_yuvarla
+from .view_helpers import araliklari_birlestir, otomatik_geldi_isaretle, saat_yuvarla
 
 
 class RandevuKurallariTestleri(TestCase):
@@ -133,7 +133,7 @@ class IsKuraliTestleri(TestCase):
             bitis_saati=time(10, 0),
             durum=Randevu.ONAYLANDI,
         )
-        guncellenen = otomatik_geldi_isaretle()
+        guncellenen = otomatik_geldi_isaretle(force=True)
         r.refresh_from_db()
         self.assertEqual(guncellenen, 1)
         self.assertEqual(r.durum, Randevu.GELDI)
@@ -148,7 +148,7 @@ class IsKuraliTestleri(TestCase):
             bitis_saati=time(10, 0),
             durum=Randevu.GELMEDI,
         )
-        otomatik_geldi_isaretle()
+        otomatik_geldi_isaretle(force=True)
         r.refresh_from_db()
         self.assertEqual(r.durum, Randevu.GELMEDI)
 
@@ -162,7 +162,7 @@ class IsKuraliTestleri(TestCase):
             bitis_saati=time(0, 10),
             durum=Randevu.ONAYLANDI,
         )
-        otomatik_geldi_isaretle()
+        otomatik_geldi_isaretle(force=True)
         r.refresh_from_db()
         self.assertEqual(r.durum, Randevu.ONAYLANDI)
 
@@ -275,7 +275,8 @@ class OzelGunTestleri(TestCase):
         self.client.force_login(self.user)
         resp_user = self.client.get("/?ozel_gun_test=2026-10-29")
         self.assertEqual(resp_user.status_code, 200)
-        self.assertNotContains(resp_user, "Önizleme")
+        self.assertNotContains(resp_user, "29 Ekim Cumhuriyet Bayramı")
+        self.assertNotContains(resp_user, 'id="ozelGunBanner"')
 
 
 class TakvimVeOptimizasyonTestleri(TestCase):
@@ -609,3 +610,54 @@ class SeoTestleri(TestCase):
         self.assertNotIn("Gizli Dahili Lab", html)
         self.assertIn("https://github.com/resitasrav/BookLab-System", html)
         self.assertIn("Üye Girişi Gerekli", html)
+
+
+class AlgoritmaOptimizasyonTestleri(TestCase):
+    """Interval merge/sweep, cache throttle, toplu ic-cakisma ve gorsel sikistirma testleri."""
+
+    def test_araliklari_birlestir_cakisan_ve_bitisik_araliklari_indirger(self):
+        girdi = [
+            (time(10, 0), time(11, 0)),
+            (time(9, 0), time(10, 0)),
+            (time(10, 30), time(12, 0)),
+            (time(14, 0), time(15, 0)),
+        ]
+        sonuc = araliklari_birlestir(girdi)
+        self.assertEqual(sonuc, [(time(9, 0), time(12, 0)), (time(14, 0), time(15, 0))])
+
+    def test_otomatik_geldi_throttle_ikinci_cagrida_db_sorgusu_atmaz(self):
+        from django.core.cache import cache
+        cache.clear()
+        otomatik_geldi_isaretle()  # ilk calisma: throttle set eder
+        with self.assertNumQueries(0):
+            self.assertEqual(otomatik_geldi_isaretle(), 0)
+
+    def test_gorsel_optimize_et_buyuk_resmi_kucultur(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .image_utils import gorsel_optimize_et
+
+        buf = io.BytesIO()
+        Image.new("RGB", (2400, 1600), color=(20, 80, 120)).save(buf, format="PNG")
+        ham = SimpleUploadedFile("buyuk.png", buf.getvalue(), content_type="image/png")
+
+        opt = gorsel_optimize_et(ham, max_px=1280)
+        son = Image.open(opt)
+        self.assertLessEqual(max(son.size), 1280)
+
+    def test_toplu_randevu_ayni_istekte_ic_cakismayi_engeller(self):
+        admin = User.objects.create_user(username="adm_opt", password="x", is_staff=True, is_superuser=True)
+        lab = Laboratuvar.objects.create(isim="Opt Lab")
+        cihaz = Cihaz.objects.create(lab=lab, isim="Opt Cihaz")
+        ileri = (timezone.localdate() + timedelta(days=8)).isoformat()
+
+        self.client.force_login(admin)
+        self.client.post("/yonetim/toplu-randevu/", {
+            "cihaz": cihaz.id,
+            "tarih": ileri,
+            "kullanici": admin.id,
+            "aralik": ["10:00-11:00", "10:30-11:30", "12:00-12:30"],
+        })
+        # 10:30-11:30 ilk aralikla cakisir -> atlanmali; sadece 2 kayit olusmali
+        self.assertEqual(Randevu.objects.filter(cihaz=cihaz, tarih=ileri).count(), 2)

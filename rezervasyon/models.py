@@ -102,6 +102,12 @@ class Randevu(models.Model):
     class Meta:
         verbose_name = "Randevu"
         verbose_name_plural = "Randevular"
+        indexes = [
+            models.Index(fields=["cihaz", "tarih", "durum"], name="idx_rnd_cihaz_tar_dur"),
+            models.Index(fields=["durum", "tarih"], name="idx_rnd_durum_tarih"),
+            models.Index(fields=["kullanici", "tarih"], name="idx_rnd_kull_tarih"),
+            models.Index(fields=["tarih", "baslangic_saati"], name="idx_rnd_tarih_saat"),
+        ]
 
     def __str__(self):
         return f"{self.kullanici.username} - {self.cihaz.isim} - {self.tarih}"
@@ -208,6 +214,9 @@ class Ariza(models.Model):
         verbose_name = "Arıza Bildirimi"
         verbose_name_plural = "Arıza Bildirimleri"
         ordering = ["-tarih"]
+        indexes = [
+            models.Index(fields=["cozuldu_mu", "tarih"], name="idx_ariza_coz_tarih"),
+        ]
     
     def __str__(self):
         hedef = self.cihaz.isim if self.cihaz else "Genel Sistem"
