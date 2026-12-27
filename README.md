@@ -5,6 +5,7 @@
 ### Laboratuvar Rezervasyon ve Yönetim Sistemi
 
 [![Version](https://img.shields.io/badge/Version-v2.0.0-0f766e?style=for-the-badge)](docs/09_changelog.md)
+[![License](https://img.shields.io/badge/License-Proprietary%20%7C%20All%20Rights%20Reserved-b91c1c?style=for-the-badge)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.13.13-blue?style=for-the-badge&logo=python)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2.11-green?style=for-the-badge&logo=django)](https://www.djangoproject.com/)
 [![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL-lightgrey?style=for-the-badge&logo=sqlite)](https://www.sqlite.org/)
@@ -165,6 +166,8 @@ Güncel doğrulama durumu (`v2.0.0`):
 
 ---
 
-## Not
+## Lisans ve Telif Hakkı
 
-Bu proje **REŞİT ASRAV** tarafından özel laboratuvar randevu kurallarına göre geliştirilmiş ve şekillendirilmiştir. Bazı iş kuralları (otomatik onay, yalnızca cihaz bazlı çakışma, 48 saat kuralı) bilinçli olarak korunmuştur.
+**Tüm Hakları Saklıdır — Ticari Yazılım Lisansı ([LICENSE](LICENSE))**
+
+Bu yazılım **Reşit ASRAV**'a ait özel fikri mülkiyettir. Yazılı ticari lisans sözleşmesi olmaksızın kopyalanması, dağıtılması, türev eser üretilmesi, kurum içi veya ticari amaçla kurulup çalıştırılması yasaktır. Kurumsal kurulum ve lisanslama talepleri için [GitHub](https://github.com/resitasrav) veya [LinkedIn](https://linkedin.com/in/resitasrav) üzerinden iletişime geçebilirsiniz.

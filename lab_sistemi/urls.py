@@ -2,7 +2,8 @@
 Uygulama URL Konfigürasyonu
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from django.conf.urls.i18n import i18n_patterns
 from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
 from django.conf import settings
@@ -27,16 +28,21 @@ urlpatterns = [
     path("api/sohbet/", views.sohbet_api, name="sohbet_api"),
     path("api/sohbet/gonder/", views.sohbet_gonder_api, name="sohbet_gonder_api"),
     path("api/sohbet/sil/<int:mesaj_id>/", views.sohbet_sil_api, name="sohbet_sil_api"),
+    path("api/duyuru-okundu/", views.duyuru_okundu_api, name="duyuru_okundu_api"),
 
+    path("robots.txt", views.robots_txt, name="robots_txt"),
+    path("sitemap.xml", views.sitemap_xml, name="sitemap_xml"),
+    path("googleb2cd96e0d1f92f64.html", views.google_site_verification, name="google_site_verification"),
+    path("i18n/", include("django.conf.urls.i18n")),
+]
+
+urlpatterns += i18n_patterns(
     # ========================================================
     # 2. ANA SAYFA, GENEL VE SEO
     # ========================================================
     path("", views.anasayfa, name="anasayfa"),
     path("istatistikler/", views.istatistikler, name="istatistikler"),
     path("kvkk/", views.kvkk_aydinlatma, name="kvkk_aydinlatma"),
-    path("robots.txt", views.robots_txt, name="robots_txt"),
-    path("sitemap.xml", views.sitemap_xml, name="sitemap_xml"),
-    path("googleb2cd96e0d1f92f64.html", views.google_site_verification, name="google_site_verification"),
 
     # ========================================================
     # 3. KİMLİK DOĞRULAMA VE DOĞRULAMA (AUTH)
@@ -131,7 +137,8 @@ urlpatterns = [
     path("yonetim/toplu-randevu/", views.toplu_randevu, name="toplu_randevu"),
     path("durum-degis/<int:randevu_id>/<str:yeni_durum>/", views.durum_guncelle, name="durum_guncelle"),
     path("yonetim/toplu-islem/", views.toplu_islem, name="toplu_islem"),
-]
+    prefix_default_language=False,
+)
 
 # --- MEDYA DOSYALARI ---
 if settings.DEBUG:

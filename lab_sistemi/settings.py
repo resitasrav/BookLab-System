@@ -149,6 +149,12 @@ AUTH_PASSWORD_VALIDATORS = [
 # ========================================================
 
 LANGUAGE_CODE = "tr"
+# One source template per page; add locales as their translation catalogs become available.
+LANGUAGES = [
+    ("tr", "Türkçe"),
+    ("en", "English"),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "Europe/Istanbul"
 USE_I18N = True
 USE_TZ = True
@@ -255,17 +261,18 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 JAZZMIN_SETTINGS = {
     "site_title": "BookLab Yönetim",
-    "site_header": "BookLab Yönetim Paneli",
+    "site_header": "BookLab Yönetim Merkezi",
     "site_brand": "BookLab",
     "welcome_sign": "Yönetim Merkezine Hoşgeldiniz",
     "copyright": f"BookLab Rezervasyon Sistemi {datetime.now().year}",
     "search_model": "auth.User",
     "custom_css": "fonts/css/custom_admin.css",
     "user_avatar": None,
-    "site_logo": "",
-    "login_logo": "",
-    "site_logo_dark": "",
-    "login_logo_dark": "",
+    "site_logo": "img/booklab-wordmark-light.svg",
+    "site_logo_classes": "booklab-admin-wordmark",
+    "site_icon": "img/booklab-touch-icon.png",
+    "login_logo": "img/booklab-wordmark.svg",
+    "login_logo_dark": "img/booklab-wordmark-light.svg",
     "custom_js": "fonts/js/admin_ozel.js",
     "language_chooser": False,
     "changeform_format": "horizontal_tabs",

@@ -27,6 +27,7 @@ from .views_management import (
     lab_guncelle,
     ariza_coz,
     duyuru_ekle,
+    duyuru_okundu_api,
     duyuru_durum_degistir,
     tum_randevular,
     tum_randevular_export,

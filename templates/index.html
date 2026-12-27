@@ -120,7 +120,9 @@
             <!-- KOMPAKT AÇILIR-KAPANIR YAN PANEL DUYURU KUTUSU -->
             <div class="card duyuru-sidebar-card mb-3"
                  id="duyuruWidget"
-                 data-user-id="{{ user.id|stringformat:'d' }}">
+                 data-user-id="{{ user.id|stringformat:'d' }}"
+                 data-read-url="{% url 'duyuru_okundu_api' %}">
+                <form id="duyuruReadCsrf" class="d-none">{% csrf_token %}</form>
                 <div class="card-header duyuru-header py-2 px-3 d-flex justify-content-between align-items-center gap-2">
                     <button type="button"
                             class="duyuru-toggle-trigger"
@@ -315,7 +317,7 @@
                             <h5 class="fw-bold fs-6 text-dark mb-0">Kurumunuz İçin Kurulum &amp; İş Birliği</h5>
                         </div>
                         <p class="text-muted small mb-0" style="max-width: 58ch; line-height: 1.55;">
-                            BookLab açık kaynaklı olarak geliştirilmektedir. Kendi üniversitenizde veya laboratuvarınızda kullanmak, katkı sunmak ya da iş birliği yapmak için GitHub sayfasından ulaşabilirsiniz.
+                            BookLab, üniversite laboratuvarları ve kurumlar için özel olarak geliştirilmektedir. Kendi kurumunuzda kurulum, ticari lisanslama veya iş birliği için geliştiriciyle iletişime geçebilirsiniz.
                         </p>
                     </div>
                     <div class="d-flex flex-wrap gap-2 flex-shrink-0">
@@ -434,6 +436,16 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    /* Arşiv açılınca listelenen duyurular görüntülenmiş sayılır. */
+    const arsivModal = document.getElementById('tumDuyurularModal');
+    if (arsivModal) {
+        arsivModal.addEventListener('shown.bs.modal', function () {
+            tumDuyuruSlaytlari().forEach(function (slayt) {
+                duyuruOkunduApi(slayt.dataset.id);
+            });
+        });
+    }
+
     /* Yan panel duyuru akışı */
     duyuruBaslat();
 });
@@ -448,6 +460,29 @@ function ozelGunKapat() {
 /* Açılır-kapanır duyuru paneli + yeni duyuru bildirim takibi (kullanıcı bazlı localStorage). */
 let aktifDuyuruIndex = 0;
 let oturumYeniIdler = new Set();
+let sunucudaOkunduIdleri = new Set();
+
+function duyuruOkunduApi(id) {
+    const widget = document.getElementById('duyuruWidget');
+    const tokenInput = document.querySelector('#duyuruReadCsrf [name="csrfmiddlewaretoken"]');
+    if (!widget || !widget.dataset.readUrl || !tokenInput || sunucudaOkunduIdleri.has(String(id))) return;
+
+    const duyuruId = String(id);
+    sunucudaOkunduIdleri.add(duyuruId);
+    fetch(widget.dataset.readUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            'X-CSRFToken': tokenInput.value
+        },
+        body: new URLSearchParams({ duyuru_id: duyuruId, csrfmiddlewaretoken: tokenInput.value })
+    }).then(function (response) {
+        if (!response.ok) throw new Error('Duyuru okuma kaydı başarısız.');
+    }).catch(function () {
+        sunucudaOkunduIdleri.delete(duyuruId);
+    });
+}
 
 function duyuruUserScope() {
     const w = document.getElementById('duyuruWidget');
@@ -680,6 +715,7 @@ function duyuruRender() {
     if (aktifDuyuruIndex < 0) aktifDuyuruIndex = gorunur.length - 1;
 
     gorunur[aktifDuyuruIndex].classList.remove('d-none');
+    duyuruOkunduApi(gorunur[aktifDuyuruIndex].dataset.id);
     sayac.textContent = gorunur.length > 1 ? `${aktifDuyuruIndex + 1}/${gorunur.length}` : '1';
 
     const coklu = gorunur.length > 1;
@@ -693,6 +729,7 @@ function duyuruDegistir(delta) {
 }
 
 function duyuruyuOkunduIsaretle(id) {
+    duyuruOkunduApi(id);
     const setObj = okunanIdSet();
     setObj.add(String(id));
     okunanKaydet(setObj);

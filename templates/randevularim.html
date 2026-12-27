@@ -166,6 +166,7 @@
                                 <div class="overflow-hidden">
                                     <div class="fw-semibold small text-dark text-truncate">{{ u.get_full_name|default:u.username }}</div>
                                     <div class="text-muted small text-truncate">@{{ u.username }} &middot; {{ u.email|default:"-" }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">Son giriş: {% if u.last_login %}{{ u.last_login|date:"d.m.Y H:i" }}{% else %}Henüz giriş yok{% endif %}</div>
                                 </div>
                                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
                                     <button type="button"
@@ -273,6 +274,14 @@
                             <div class="text-muted small">{{ d.tarih|date:"d.m.Y H:i" }}</div>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <button type="button" class="btn btn-outline-primary btn-sm px-2"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#duyuruOkuyanlar{{ d.id|stringformat:'d' }}"
+                                    aria-expanded="false"
+                                    aria-controls="duyuruOkuyanlar{{ d.id|stringformat:'d' }}"
+                                    title="Duyuruyu görüntüleyen kullanıcıları aç">
+                                <i class="bi bi-people me-1"></i>{{ d.okunmalar.all|length }}
+                            </button>
                             <span class="status-chip {% if d.aktif_mi %}done{% else %}muted{% endif %}">
                                 {% if d.aktif_mi %}Yayında{% else %}Pasif{% endif %}
                             </span>
@@ -283,6 +292,19 @@
                                     {% if d.aktif_mi %}Kaldır{% else %}Yayınla{% endif %}
                                 </button>
                             </form>
+                        </div>
+                    </div>
+                    <div class="collapse mb-2" id="duyuruOkuyanlar{{ d.id|stringformat:'d' }}">
+                        <div class="border rounded bg-light p-2 ms-2 me-2">
+                            <div class="small fw-semibold text-secondary mb-2">Görüntüleyenler ({{ d.okunmalar.all|length }})</div>
+                            {% for okuma in d.okunmalar.all %}
+                            <div class="d-flex flex-wrap justify-content-between gap-1 border-top py-1 small">
+                                <span class="text-dark">{{ okuma.kullanici.get_full_name|default:okuma.kullanici.username }} <span class="text-muted">@{{ okuma.kullanici.username }}</span></span>
+                                <span class="text-muted text-nowrap">{{ okuma.okunma_tarihi|date:"d.m.Y H:i" }}</span>
+                            </div>
+                            {% empty %}
+                            <div class="small text-muted border-top pt-2">Henüz görüntüleyen yok.</div>
+                            {% endfor %}
                         </div>
                     </div>
                     {% empty %}

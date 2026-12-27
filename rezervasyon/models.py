@@ -246,6 +246,36 @@ class Duyuru(models.Model):
         return self.baslik
 
 
+class DuyuruOkunma(models.Model):
+    duyuru = models.ForeignKey(
+        Duyuru,
+        on_delete=models.CASCADE,
+        related_name="okunmalar",
+        verbose_name="Duyuru",
+    )
+    kullanici = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="duyuru_okumalari",
+        verbose_name="Kullan\u0131c\u0131",
+    )
+    okunma_tarihi = models.DateTimeField(auto_now_add=True, verbose_name="\u0130lk g\u00f6r\u00fcnt\u00fclenme")
+
+    class Meta:
+        verbose_name = "Duyuru okuma kayd\u0131"
+        verbose_name_plural = "Duyuru okuma kay\u0131tlar\u0131"
+        ordering = ["-okunma_tarihi"]
+        constraints = [
+            models.UniqueConstraint(fields=("duyuru", "kullanici"), name="uniq_duyuru_okunma_user"),
+        ]
+        indexes = [
+            models.Index(fields=["duyuru", "-okunma_tarihi"], name="idx_duyuru_okunma_tarih"),
+        ]
+
+    def __str__(self):
+        return f"{self.kullanici.username} - {self.duyuru.baslik}"
+
+
 # 7. Proxy Modeller
 class OnayBekleyenler(User):
     class Meta:

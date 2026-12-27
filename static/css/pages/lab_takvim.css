@@ -36,7 +36,6 @@
         margin-bottom: 2px !important;
         transition: all 0.2s ease;
         border-left: 4px solid var(--btu-accent) !important;
-        background-color: rgba(0, 86, 179, 0.1) !important;
     }
 
     .fc-event:hover {

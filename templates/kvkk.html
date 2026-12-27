@@ -59,7 +59,7 @@
                                 </tr>
                                 <tr>
                                     <td class="fw-semibold text-dark">İşlem Güvenliği ve Oturum</td>
-                                    <td>KVKK onay zaman damgası, e-posta doğrulama tarihi, oturum ve CSRF güvenlik çerezleri</td>
+                                    <td>KVKK onay zaman damgası, e-posta doğrulama tarihi, son başarılı oturum açma zamanı, oturum ve CSRF güvenlik çerezleri, duyuru görüntüleme zamanı</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -73,7 +73,7 @@
                         <li>Laboratuvar cihazları için çakışmasız randevu planlaması, takvim görünümü ve yoklama takibi,</li>
                         <li>Cihaz bakım/arıza bildirimlerinin kaydedilmesi ve kullanıcı bilgilendirme/mesajlaşma akışının sağlanması,</li>
                         <li>Kullanıcıya özel randevu geçmişi ve kurumsal PDF/Excel raporlarının üretilmesi,</li>
-                        <li>Bilgi güvenliği, yetkisiz erişimin önlenmesi ve sistem kararlılığının korunması.</li>
+                        <li>Bilgi güvenliği, yetkisiz erişimin önlenmesi, sistem kararlılığının korunması ve yetkili yöneticilerin duyuruların görüntülenme durumunu takip etmesi.</li>
                     </ul>
                 </section>
 
@@ -91,7 +91,7 @@
                     <h2 class="h6 fw-bold text-dark mb-2">5. Verilerin Aktarımı ve Çerez Politikası</h2>
                     <ul class="text-secondary mb-0 ps-3">
                         <li><strong>Üçüncü Taraflarla Paylaşım:</strong> Kişisel verileriniz reklam, pazarlama veya ticari amaçlarla üçüncü kişilere <strong>satılmaz ve aktarılmaz</strong>. Yalnızca doğrulama kodu ve şifre sıfırlama e-postalarının iletimi için güvenli SMTP e-posta sunucusu üzerinden işlem yapılır; iç laboratuvar verileri misafir kullanıcılara kapalıdır.</li>
-                        <li><strong>Çerezler ve Yerel Depolama:</strong> BookLab yalnızca oturum yönetimi (`sessionid`) ve CSRF saldırı koruması (`csrftoken`) için <strong>zorunlu teknik çerezler</strong> kullanır. Tema seçimi ve duyuru görünüm tercihi yalnızca tarayıcınızda (`localStorage`/`sessionStorage`) saklanır; üçüncü taraf takip veya reklam çerezi kullanılmaz.</li>
+                        <li><strong>Çerezler ve Yerel Depolama:</strong> BookLab yalnızca oturum yönetimi (`sessionid`) ve CSRF saldırı koruması (`csrftoken`) için <strong>zorunlu teknik çerezler</strong> kullanır. Tema, duyuru paneli ve kişiye göre menü sıralaması tercihleri tarayıcınızda (`localStorage`/`sessionStorage`) saklanır; menü kullanım sayımları sunucuya gönderilmez ve hesaplar tarayıcıda birbirinden ayrı tutulur. Bu sıralamayı hesap menüsünden sıfırlayabilirsiniz. Giriş yapmış kullanıcıların duyuru görüntüleme zamanı, yönetici duyuru erişimini takip edebilsin diye hesapla ilişkilendirilerek sistemde tutulur; üçüncü taraf takip veya reklam çerezi kullanılmaz.</li>
                     </ul>
                 </section>
 
@@ -99,7 +99,7 @@
                     <h2 class="h6 fw-bold text-dark mb-2">6. Veri Güvenliği ve Saklama Süresi</h2>
                     <p class="text-secondary mb-0">
                         Kullanıcı parolaları geri döndürülemez tek yönlü kriptografik özetleme (PBKDF2) ile saklanır; sistem yöneticileri dahil hiç kimse parolanızı göremez.
-                        Tüm iletişim HTTPS şifrelemesi, rol bazlı erişim kontrolü ve CSRF koruması altındadır. Verileriniz üyeliğiniz devam ettiği sürece ve ilgili akademik/idari kayıt yükümlülüğü boyunca saklanır; hesap silme talebiniz üzerine mevzuatın izin verdiği ölçüde silinir veya anonimleştirilir.
+                        Tüm iletişim HTTPS şifrelemesi, rol bazlı erişim kontrolü ve CSRF koruması altındadır. Verileriniz üyeliğiniz devam ettiği sürece ve ilgili akademik/idari kayıt yükümlülüğü boyunca saklanır; duyuru görüntüleme kayıtları bağlı oldukları duyuru silindiğinde kaldırılır; hesap silme talebiniz üzerine mevzuatın izin verdiği ölçüde silinir veya anonimleştirilir.
                     </p>
                 </section>
 

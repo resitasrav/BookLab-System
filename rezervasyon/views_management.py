@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
 from .forms import ArizaFormu
 from .image_utils import gorsel_optimize_et
-from .models import Laboratuvar, Cihaz, Randevu, Profil, Ariza, Duyuru
+from .models import Laboratuvar, Cihaz, Randevu, Profil, Ariza, Duyuru, DuyuruOkunma
 from .view_helpers import (
     SLOT_DAKIKA,
     araliklari_birlestir,
@@ -655,6 +655,22 @@ def duyuru_ekle(request):
     )
     messages.success(request, f"'{baslik}' duyurusu yayınlandı.")
     return _guvenli_donus(request, "randevularim")
+
+
+@login_required
+@require_POST
+def duyuru_okundu_api(request):
+    """Giri? yapan kullan?c?n?n bir duyuruyu g?r?nt?ledi?ini tek kez kaydeder."""
+    duyuru_id = (request.POST.get("duyuru_id") or "").strip()
+    if not duyuru_id.isdigit():
+        return JsonResponse({"ok": False, "error": "Ge\u00e7ersiz duyuru."}, status=400)
+
+    duyuru = get_object_or_404(Duyuru, pk=int(duyuru_id), aktif_mi=True)
+    _, created = DuyuruOkunma.objects.get_or_create(
+        duyuru=duyuru,
+        kullanici=request.user,
+    )
+    return JsonResponse({"ok": True, "created": created})
 
 
 @staff_member_required

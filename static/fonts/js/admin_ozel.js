@@ -3,6 +3,21 @@
    - API: views.py içindeki ayrıştırılmış verileri kullanır.
 */
 document.addEventListener("DOMContentLoaded", function () {
+    // Jazzmin enhances both action <select> controls with Select2. On some
+    // browsers the native select popup also remains active, so the same click
+    // exposes both menus. Restore a single native action selector after the
+    // Jazzmin changelist script has finished initializing it.
+    window.setTimeout(function () {
+        // Jazzmin uses the global jQuery instance; django.jQuery is a separate
+        // isolated copy and does not have the Select2 plugin attached.
+        const adminJQuery = window.jQuery || (window.django && window.django.jQuery);
+        if (!adminJQuery || !adminJQuery.fn || !adminJQuery.fn.select2) return;
+
+        adminJQuery(".actions select.select2-hidden-accessible").each(function () {
+            adminJQuery(this).select2("destroy");
+        });
+    }, 0);
+
     const checkMenu = setInterval(() => {
         // İlgili menü linklerini bul
         const ogrenciLink = document.querySelector('a[href*="onaybekleyenler"]');

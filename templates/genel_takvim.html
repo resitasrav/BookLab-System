@@ -2,6 +2,7 @@
 {% load static %}
 {% block extra_css %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'css/pages/genel_takvim.css' %}?v=2.0.0">
+<link rel="stylesheet" href="{% static 'css/booklab-calendar-refined.css' %}?v=1.0.0">
 {% endblock %}
 
 {% block icerik %}
@@ -17,43 +18,43 @@
             <a href="{% url 'toplu_randevu' %}" class="btn btn-primary btn-sm px-3">
                 <i class="bi bi-calendar-plus me-1"></i> Toplu Randevu
             </a>
-            <a href="{% url 'randevularim' %}" class="btn btn-outline-primary btn-sm px-3">
-                Randevularım
-            </a>
-        </div>
-    </div>
-
-    <!-- FİLTRELER -->
-    <div class="card filter-card mb-3 p-3">
-        <div class="row g-2 align-items-center">
-            <div class="col-md-4 col-sm-6">
-                <label for="filterLab" class="form-label small fw-semibold text-secondary mb-1">Laboratuvar</label>
-                <select id="filterLab" class="form-select form-select-sm">
-                    <option value="">Tüm laboratuvarlar</option>
-                    {% for lab in labs %}
-                    <option value="{{ lab.id|stringformat:'d' }}">{{ lab.isim }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <label for="filterDurum" class="form-label small fw-semibold text-secondary mb-1">Durum</label>
-                <select id="filterDurum" class="form-select form-select-sm">
-                    <option value="">Tüm aktif durumlar</option>
-                    <option value="onaylandi">Onaylandı</option>
-                    <option value="geldi">Geldi (Tamamlandı)</option>
-                    <option value="onay_bekleniyor">Onay Bekleniyor</option>
-                </select>
-            </div>
-            <div class="col-md-5 col-12 d-flex align-items-end justify-content-md-end gap-3 pt-2 pt-md-4 small text-muted">
-                <span><span class="status-dot" style="background:#1e4d7b;"></span> Onaylandı</span>
-                <span><span class="status-dot" style="background:#0f766e;"></span> Geldi</span>
-                <span><span class="status-dot" style="background:#b7791f;"></span> Bekliyor</span>
-            </div>
         </div>
     </div>
 
     <div class="card calendar-card">
-        <div class="card-body p-3">
+        <div class="calendar-controls">
+            <button class="btn btn-light btn-sm calendar-filter-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#generalCalendarFilters" aria-expanded="false" aria-controls="generalCalendarFilters">
+                <i class="bi bi-sliders me-1"></i> Filtreler
+            </button>
+            <div class="calendar-legend" aria-label="Randevu durumları">
+                <span><i class="status-dot" style="background:#1e4d7b;"></i> Onaylandı</span>
+                <span><i class="status-dot" style="background:#0f766e;"></i> Geldi</span>
+                <span><i class="status-dot" style="background:#b7791f;"></i> Bekliyor</span>
+            </div>
+        </div>
+        <div class="collapse calendar-filter-collapse" id="generalCalendarFilters">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label for="filterLab" class="form-label small fw-semibold text-secondary mb-1">Laboratuvar</label>
+                    <select id="filterLab" class="form-select form-select-sm">
+                        <option value="">Tüm laboratuvarlar</option>
+                        {% for lab in labs %}
+                        <option value="{{ lab.id|stringformat:'d' }}">{{ lab.isim }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="filterDurum" class="form-label small fw-semibold text-secondary mb-1">Durum</label>
+                    <select id="filterDurum" class="form-select form-select-sm">
+                        <option value="">Tüm aktif durumlar</option>
+                        <option value="onaylandi">Onaylandı</option>
+                        <option value="geldi">Geldi (Tamamlandı)</option>
+                        <option value="onay_bekleniyor">Onay Bekleniyor</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="card-body calendar-card-body">
             <div id='calendar'></div>
         </div>
     </div>

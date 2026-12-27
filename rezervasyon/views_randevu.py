@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import F, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
@@ -16,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from django.contrib.auth.models import User
 from .export_reports import randevu_excel_olustur, randevu_pdf_olustur
-from .models import Ariza, Cihaz, Duyuru, KullaniciMesaji, Laboratuvar, Randevu
+from .models import Ariza, Cihaz, Duyuru, DuyuruOkunma, KullaniciMesaji, Laboratuvar, Randevu
 from .view_helpers import (
     SLOT_DAKIKA,
     check_overlap,
@@ -226,7 +227,7 @@ def randevularim(request):
             .filter(is_active=True)
             .exclude(id=request.user.id)
             .select_related("profil")
-            .order_by("-date_joined")
+            .order_by(F("last_login").desc(nulls_last=True), "-date_joined")
         )
         acik_arizalar_qs = (
             Ariza.objects
@@ -253,7 +254,14 @@ def randevularim(request):
             "laboratuvarlar": list(Laboratuvar.objects.all().order_by("isim")),
             "acik_arizalar": list(acik_arizalar_qs[:8]),
             "acik_ariza_sayisi": acik_arizalar_qs.count(),
-            "duyurular": list(Duyuru.objects.all().order_by("-tarih")[:6]),
+            "duyurular": list(
+                Duyuru.objects.prefetch_related(
+                    Prefetch(
+                        "okunmalar",
+                        queryset=DuyuruOkunma.objects.select_related("kullanici").order_by("-okunma_tarihi"),
+                    )
+                ).order_by("-tarih")[:6]
+            ),
             "mesaj_alici_listesi": mesaj_alici_listesi,
             "son_gonderilen_mesajlar": son_gonderilen_mesajlar,
         }

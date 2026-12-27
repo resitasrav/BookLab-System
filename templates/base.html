@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-{% load static %}
-<html lang="tr">
+{% load static i18n %}
+{% get_current_language as CURRENT_LANGUAGE %}
+{% get_current_language_bidi as CURRENT_LANGUAGE_BIDI %}
+<html lang="{{ CURRENT_LANGUAGE }}" dir="{% if CURRENT_LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 
 <head>
     <meta name="google-site-verification" content="adAw8jv7nW-o7hLan-upkOvXHKMf99e5ixUDEubF0lk" />
@@ -54,8 +56,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    {% if CURRENT_LANGUAGE_BIDI %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    {% endif %}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" href="{% static 'css/booklab-base.css' %}?v=2.3.0">
+    <link rel="stylesheet" href="{% static 'css/booklab-navigation.css' %}?v=1.0.0">
     <link rel="stylesheet" href="{% static 'css/booklab-corporate.css' %}?v=2.0.0">
     <link rel="stylesheet" href="{% static 'css/booklab-themes.css' %}?v=2.0.0">
     <link rel="stylesheet" href="{% static 'css/booklab-scientist.css' %}?v=2.0.0">
@@ -97,27 +103,33 @@
 
             <div class="collapse navbar-collapse" id="navbarNav">
                 {% if user.is_authenticated %}
-                <ul class="navbar-nav ms-lg-4 me-auto align-items-lg-center gap-lg-1">
+                <ul class="navbar-nav ms-lg-4 me-auto align-items-lg-center gap-lg-1" data-personalized-nav="primary" data-user-key="{{ user.pk|default:'guest' }}">
                     <li class="nav-item">
-                        <a href="{% url 'anasayfa' %}" class="nav-link-item {% if cur_url == 'anasayfa' %}active{% endif %}">
+                        <a href="{% url 'anasayfa' %}" class="nav-link-item {% if cur_url == 'anasayfa' %}active{% endif %}" data-nav-key="laboratories">
                             <i class="bi bi-grid"></i> Laboratuvarlar
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{% url 'genel_takvim' %}" class="nav-link-item {% if cur_url == 'genel_takvim' %}active{% endif %}">
+                        <a href="{% url 'genel_takvim' %}" class="nav-link-item {% if cur_url == 'genel_takvim' %}active{% endif %}" data-nav-key="calendar">
                             <i class="bi bi-calendar3"></i> Takvim
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{% url 'toplu_randevu' %}" class="nav-link-item {% if cur_url == 'toplu_randevu' %}active{% endif %}">
-                            <i class="bi bi-calendar-plus"></i> Toplu Randevu
+                        <a href="{% url 'randevularim' %}" class="nav-link-item {% if cur_url == 'randevularim' %}active{% endif %}" data-nav-key="my-bookings">
+                            <i class="bi bi-calendar-check"></i> Randevularım
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a href="{% url 'istatistikler' %}" class="nav-link-item {% if cur_url == 'istatistikler' %}active{% endif %}">
-                            <i class="bi bi-bar-chart-line"></i> İstatistikler
-                        </a>
+                    {% if not user.is_staff %}
+                    <li class="nav-item dropdown">
+                        <button class="nav-link-item dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-nav-key="more">
+                            <i class="bi bi-three-dots"></i> Diğer
+                        </button>
+                        <div class="dropdown-menu shadow-sm">
+                            <a class="dropdown-item" href="{% url 'toplu_randevu' %}"><i class="bi bi-calendar-plus me-2"></i>Toplu randevu</a>
+                            <a class="dropdown-item" href="{% url 'istatistikler' %}"><i class="bi bi-bar-chart-line me-2"></i>İstatistikler</a>
+                        </div>
                     </li>
+                    {% endif %}
                 </ul>
                 {% endif %}
 
@@ -189,6 +201,18 @@
                                 <button type="button" class="sci-mode-btn" data-sci-mode="corner">Köşede</button>
                                 <button type="button" class="sci-mode-btn" data-sci-mode="free">Serbest</button>
                             </div>
+                            <hr class="my-2 opacity-25">
+                            <form action="{% url 'set_language' %}" method="post" class="px-2 py-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <label class="form-label small fw-semibold mb-1" for="booklab-language">Dil / Language</label>
+                                <select class="form-select form-select-sm" id="booklab-language" name="language" onchange="this.form.submit()">
+                                    {% get_available_languages as available_languages %}
+                                    {% for language_code, language_name in available_languages %}
+                                    <option value="{{ language_code }}" {% if language_code == CURRENT_LANGUAGE %}selected{% endif %}>{{ language_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
                         </div>
                     </li>
 
@@ -208,38 +232,33 @@
                         </li>
                         {% if user.is_staff %}
                         <li class="nav-item">
-                            <a href="{% url 'egitmen_paneli' %}" class="nav-staff-btn primary">
+                            <a href="{% url 'egitmen_paneli' %}" class="nav-staff-btn primary" data-nav-key="management">
                                 <i class="bi bi-speedometer2"></i> Yönetim
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="/admin/" class="nav-staff-btn subtle">
-                                <i class="bi bi-sliders"></i> Admin
                             </a>
                         </li>
                         {% endif %}
 
                         <li class="nav-item">
-                            <a href="{% url 'randevularim' %}" class="nav-profile-container" title="Profil ve Randevularım">
-                                {% if user.profil.resim %}
-                                <img src="{{ user.profil.resim.url }}" alt="Profil" class="nav-profile-img" width="24" height="24" style="width:24px;height:24px;object-fit:cover;border-radius:6px;">
-                                {% else %}
-                                <span class="nav-profile-fallback">
-                                    {{ user.first_name|default:user.username|slice:":1"|upper }}
-                                </span>
-                                {% endif %}
-                                <span class="nav-profile-name">{{ user.username }}</span>
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <form action="{% url 'cikis' %}" method="post" id="logout-form" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="logout-btn" title="Çıkış Yap" aria-label="Çıkış Yap">
-                                    <i class="bi bi-box-arrow-right"></i>
-                                    <span class="d-lg-none small fw-semibold">Çıkış Yap</span>
+                            <div class="dropdown">
+                                <button class="nav-profile-container dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Hesap menüsü">
+                                    {% if user.profil.resim %}
+                                    <img src="{{ user.profil.resim.url }}" alt="" class="nav-profile-img" width="24" height="24" style="width:24px;height:24px;object-fit:cover;border-radius:6px;">
+                                    {% else %}
+                                    <span class="nav-profile-fallback">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+                                    {% endif %}
+                                    <span class="nav-profile-name">{{ user.username }}</span>
                                 </button>
-                            </form>
+                                <div class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <a class="dropdown-item" href="{% url 'profil_duzenle' %}"><i class="bi bi-gear me-2"></i>Profil ayarları</a>
+                                    {% if user.is_staff %}<a class="dropdown-item" href="/admin/"><i class="bi bi-sliders me-2"></i>Gelişmiş yönetim</a>{% endif %}
+                                    <div class="dropdown-divider"></div>
+                                    <button type="button" class="dropdown-item" data-nav-reset><i class="bi bi-arrow-counterclockwise me-2"></i>Menü sıralamasını sıfırla</button>
+                                    <form action="{% url 'cikis' %}" method="post" class="mt-1">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Çıkış yap</button>
+                                    </form>
+                                </div>
+                            </div>
                         </li>
                     {% else %}
                         <li class="nav-item">
@@ -256,6 +275,24 @@
     {% endwith %}
 
     <main class="container mt-4 mb-5">
+        {% with current_route=request.resolver_match.url_name %}
+        {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' %}
+        <div class="booklab-management-shell" data-personalized-nav="management" data-user-key="{{ user.pk }}">
+            <aside class="booklab-management-sidebar" aria-label="Yönetim menüsü">
+                <div class="management-sidebar-heading"><i class="bi bi-grid-1x2-fill"></i><span>Yönetim Merkezi</span></div>
+                <nav class="management-sidebar-nav">
+                    <a href="{% url 'egitmen_paneli' %}" data-nav-key="management-overview" class="{% if current_route == 'egitmen_paneli' %}active{% endif %}"><i class="bi bi-speedometer2"></i><span>Genel Bakış</span></a>
+                    <a href="{% url 'tum_randevular' %}" data-nav-key="management-bookings" class="{% if current_route == 'tum_randevular' %}active{% endif %}"><i class="bi bi-calendar-check"></i><span>Randevular</span></a>
+                    <a href="{% url 'kullanici_listesi' %}" data-nav-key="management-users" class="{% if current_route == 'kullanici_listesi' %}active{% endif %}"><i class="bi bi-people"></i><span>Kullanıcılar</span></a>
+                    <a href="{% url 'arizali_cihaz_listesi' %}" data-nav-key="management-equipment" class="{% if current_route == 'arizali_cihaz_listesi' %}active{% endif %}"><i class="bi bi-tools"></i><span>Laboratuvar ve cihazlar</span></a>
+                    <a href="{% url 'gunluk_yoklama' %}" data-nav-key="management-attendance" class="{% if current_route == 'gunluk_yoklama' %}active{% endif %}"><i class="bi bi-clipboard-check"></i><span>Günlük yoklama</span></a>
+                    <a href="{% url 'toplu_randevu' %}" data-nav-key="management-bulk-booking" class="{% if current_route == 'toplu_randevu' %}active{% endif %}"><i class="bi bi-calendar-plus"></i><span>Toplu randevu</span></a>
+                    <a href="{% url 'istatistikler' %}" data-nav-key="management-statistics" class="{% if current_route == 'istatistikler' %}active{% endif %}"><i class="bi bi-bar-chart-line"></i><span>İstatistikler</span></a>
+                </nav>
+                <div class="management-sidebar-footnote">Sık kullandığın menüler bu cihazda öne alınır.</div>
+            </aside>
+            <section class="booklab-management-content">
+        {% endif %}
         {% if messages %}
         <div class="row justify-content-center">
             <div class="col-12">
@@ -271,6 +308,11 @@
         {% endif %}
 
         {% block icerik %}{% endblock %}
+        {% if user.is_staff and current_route == 'egitmen_paneli' or user.is_staff and current_route == 'tum_randevular' or user.is_staff and current_route == 'kullanici_listesi' or user.is_staff and current_route == 'arizali_cihaz_listesi' or user.is_staff and current_route == 'gunluk_yoklama' or user.is_staff and current_route == 'toplu_randevu' or user.is_staff and current_route == 'istatistikler' %}
+            </section>
+        </div>
+        {% endif %}
+        {% endwith %}
     </main>
 
     <footer class="mt-auto booklab-footer">
@@ -416,6 +458,7 @@
     <script src="{% static 'js/booklab-scientist-catalog.js' %}?v=2.0.0"></script>
     <script src="{% static 'js/booklab-scientist.js' %}?v=2.0.0"></script>
     <script src="{% static 'js/booklab-seasonal-effects.js' %}?v=1.0.0"></script>
+    <script src="{% static 'js/booklab-nav-personalization.js' %}?v=1.0.0"></script>
     {% if user.is_authenticated %}
     <script src="{% static 'js/booklab-chat.js' %}?v=2.0.0"></script>
     {% endif %}

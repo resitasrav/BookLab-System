@@ -1,0 +1,139 @@
+/* Shared navigation and contextual management shell. */
+.nav-profile-container {
+    color: #f8fafc;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nav-profile-container.dropdown-toggle::after {
+    margin-inline-start: 0.25rem;
+}
+
+.booklab-management-shell {
+    display: grid;
+    grid-template-columns: minmax(190px, 224px) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.35rem;
+}
+
+.booklab-management-sidebar {
+    position: sticky;
+    top: 5.4rem;
+    padding: 0.8rem;
+    border: 1px solid var(--bl-border, #e2e8f0);
+    border-radius: 1rem;
+    background: var(--bl-surface, #fff);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.045);
+}
+
+.management-sidebar-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.65rem 0.85rem;
+    color: var(--bl-ink, #0f172a);
+    font-size: 0.9rem;
+    font-weight: 750;
+}
+
+.management-sidebar-heading i {
+    color: var(--bl-teal, #0f766e);
+}
+
+.management-sidebar-nav {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.management-sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 2.6rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.65rem;
+    color: var(--bl-ink-secondary, #475569);
+    font-size: 0.86rem;
+    font-weight: 550;
+    text-decoration: none;
+    transition: color 140ms ease, background-color 140ms ease;
+}
+
+.management-sidebar-nav a i {
+    width: 1.1rem;
+    color: var(--bl-ink-muted, #64748b);
+    font-size: 1rem;
+    text-align: center;
+}
+
+.management-sidebar-nav a:hover,
+.management-sidebar-nav a.active {
+    background: rgba(15, 118, 110, 0.09);
+    color: var(--bl-teal, #0f766e);
+}
+
+.management-sidebar-nav a.active {
+    font-weight: 700;
+}
+
+.management-sidebar-nav a.active i,
+.management-sidebar-nav a:hover i {
+    color: currentColor;
+}
+
+.management-sidebar-footnote {
+    margin: 0.8rem 0.25rem 0.1rem;
+    padding: 0.7rem 0.55rem 0.1rem;
+    border-top: 1px solid var(--bl-border, #e2e8f0);
+    color: var(--bl-ink-muted, #64748b);
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.booklab-management-content {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .booklab-management-shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.85rem;
+    }
+
+    .booklab-management-sidebar {
+        position: static;
+        padding: 0.55rem;
+        overflow: hidden;
+    }
+
+    .management-sidebar-heading,
+    .management-sidebar-footnote {
+        display: none;
+    }
+
+    .management-sidebar-nav {
+        display: flex;
+        gap: 0.35rem;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        padding-bottom: 0.1rem;
+    }
+
+    .management-sidebar-nav a {
+        flex: 0 0 auto;
+        min-height: 2.35rem;
+        white-space: nowrap;
+        padding-inline: 0.7rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .booklab-management-sidebar {
+        border-radius: 0.75rem;
+    }
+
+    .management-sidebar-nav a {
+        gap: 0.45rem;
+        font-size: 0.78rem;
+    }
+}

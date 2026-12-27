@@ -1,21 +1,77 @@
-MIT License
+PROPRIETARY COMMERCIAL LICENSE — ALL RIGHTS RESERVED
+TİCARİ YAZILIM LİSANSI — TÜM HAKLARI SAKLIDIR
 
-Copyright (c) 2026 Reşit ASRAV
+Copyright (c) 2026 Reşit ASRAV. All Rights Reserved.
+Telif Hakkı (c) 2026 Reşit ASRAV. Tüm Hakları Saklıdır.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+================================================================================
+ENGLISH
+================================================================================
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This software, including its source code, architecture, templates, visual
+assets, logos, documentation, and database schemas (collectively, the
+"Software" — BookLab / BookLab-System), is proprietary and confidential
+intellectual property of Reşit ASRAV (the "Copyright Holder").
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. NO LICENSE GRANTED BY DEFAULT
+   Making this repository publicly viewable does NOT grant any open-source
+   license. Unless you hold a valid, written commercial license agreement
+   signed by the Copyright Holder, you are NOT permitted to:
+   - Use, install, deploy, or operate the Software in production, staging,
+     academic, internal, or commercial environments;
+   - Copy, reproduce, distribute, sublicense, rent, lease, or sell the
+     Software or any portion thereof;
+   - Modify, adapt, reverse-engineer for redistribution, or create derivative
+     works from the Software;
+   - Offer the Software as a hosted service (SaaS) or bundle it within another
+     product or service.
+
+2. LIMITED VIEWING RIGHT
+   You may view the repository strictly for personal evaluation, portfolio
+   review, or assessing a potential commercial licensing agreement with the
+   Copyright Holder.
+
+3. COMMERCIAL LICENSING & INQUIRIES
+   For institutional deployment, enterprise/university licensing, custom
+   development, or commercial usage rights, please contact:
+   - Developer: Reşit ASRAV
+   - GitHub: https://github.com/resitasrav
+   - LinkedIn: https://linkedin.com/in/resitasrav
+
+4. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+   DAMAGES, OR OTHER LIABILITY ARISING FROM UNAUTHORIZED USE OF THE SOFTWARE.
+
+================================================================================
+TÜRKÇE
+================================================================================
+
+Bu yazılım; kaynak kodları, mimarisi, şablonları, görsel tasarımları, logoları,
+dokümantasyonu ve veritabanı şemaları dahil olmak üzere bütünüyle (bundan sonra
+"Yazılım" — BookLab / BookLab-System) Reşit ASRAV'a ("Hak Sahibi") ait özel ve
+ticari fikri mülkiyettir. 5846 sayılı Fikir ve Sanat Eserleri Kanunu ve ilgili
+uluslararası telif mevzuatı kapsamında korunmaktadır.
+
+1. İZİNSİZ KULLANIM YASAĞI
+   Bu deponun görüntülenebilir olması herhangi bir açık kaynak lisansı vermez.
+   Hak Sahibi ile imzalanmış geçerli ve yazılı bir ticari lisans sözleşmeniz
+   bulunmadığı sürece aşağıdaki işlemler kesinlikle yasaktır:
+   - Yazılımı üretim, test, akademik, kurum içi veya ticari herhangi bir
+     ortamda kurmak, yayınlamak veya çalıştırmak;
+   - Yazılımı veya herhangi bir parçasını kopyalamak, çoğaltmak, dağıtmak, alt
+     lisanslamak, kiralamak veya satmak;
+   - Yazılımı değiştirmek, uyarlamak veya türev eser oluşturarak kullanmak;
+   - Yazılımı barındırılan hizmet (SaaS) olarak sunmak veya başka bir ürünün
+     parçası haline getirmek.
+
+2. SINIRLI İNCELEME HAKKI
+   Bu depo yalnızca kişisel inceleme, portföy değerlendirmesi veya Hak Sahibi
+   ile ticari lisans/iş birliği görüşmesi amacıyla görüntülenebilir.
+
+3. TİCARİ LİSANS VE İLETİŞİM
+   Kurumsal kurulum, üniversite/bölüm lisansı, özel geliştirme veya ticari
+   kullanım izni için:
+   - Geliştirici: Reşit ASRAV
+   - GitHub: https://github.com/resitasrav
+   - LinkedIn: https://linkedin.com/in/resitasrav
