@@ -130,6 +130,35 @@ table td,
     border-color: rgba(255, 255, 255, 0.26);
 }
 
+.nav-profile-split {
+    display: inline-flex;
+    align-items: stretch;
+}
+
+.nav-profile-split .nav-profile-link {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.nav-profile-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    padding: 0 0.55rem;
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+}
+
+.nav-profile-menu-toggle:hover,
+.nav-profile-menu-toggle:focus-visible {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+}
+
 .nav-profile-img {
     width: 24px;
     height: 24px;
@@ -268,6 +297,20 @@ footer.booklab-footer a:hover {
         width: 100%;
         justify-content: flex-start;
         padding: 0.55rem 0.85rem;
+    }
+
+    .nav-profile-split {
+        display: flex;
+        width: 100%;
+    }
+
+    .nav-profile-split .nav-profile-link {
+        width: auto;
+        flex: 1;
+    }
+
+    .nav-profile-menu-toggle {
+        min-width: 2.75rem;
     }
 
     .logout-btn {
