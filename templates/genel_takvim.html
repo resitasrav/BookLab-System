@@ -31,7 +31,7 @@
                 <select id="filterLab" class="form-select form-select-sm">
                     <option value="">Tüm laboratuvarlar</option>
                     {% for lab in labs %}
-                    <option value="{{ lab.id }}">{{ lab.isim }}</option>
+                    <option value="{{ lab.id|stringformat:'d' }}">{{ lab.isim }}</option>
                     {% endfor %}
                 </select>
             </div>

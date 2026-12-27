@@ -21,7 +21,7 @@
             <p class="page-subheading">Laboratuvar doluluğunu inceleyin veya boş bir güne tıklayarak randevu oluşturun.</p>
         </div>
         <div class="d-flex gap-2">
-            <a href="{% url 'toplu_randevu' %}?lab={{ lab.id }}" class="btn btn-success btn-sm px-3">
+            <a href="{% url 'toplu_randevu' %}?lab={{ lab.id|stringformat:'d' }}" class="btn btn-success btn-sm px-3">
                 <i class="bi bi-calendar-plus me-1"></i> Toplu Randevu
             </a>
             <a href="{% url 'lab_detay' lab.id %}" class="btn btn-outline-primary btn-sm px-3">
@@ -37,7 +37,7 @@
                 <select id="filterCihaz" class="form-select form-select-sm">
                     <option value="">Tüm cihazlar</option>
                     {% for c in cihazlar %}
-                    <option value="{{ c.id }}">{{ c.isim }}</option>
+                    <option value="{{ c.id|stringformat:'d' }}">{{ c.isim }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             if (filterCihaz.value) params.set('cihaz', filterCihaz.value);
 
-            fetch('/api/lab/{{ lab.id }}/events/?' + params.toString())
+            fetch('/api/lab/{{ lab.id|stringformat:"d" }}/events/?' + params.toString())
                 .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
                 .then(successCallback)
                 .catch(failureCallback);

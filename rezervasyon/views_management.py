@@ -81,7 +81,7 @@ def egitmen_paneli(request):
     # AY BASLı FİLTRELEME - varsayılan olarak şu anki ayı gösterir
     ay_ara = request.GET.get('ay_ara')
     if ay_ara is None:
-        ay_ara = timezone.now().strftime('%Y-%m')
+        ay_ara = timezone.localdate().strftime('%Y-%m')
     
     # Ay filtresini önce çöz— lab grafiği de aynı filtreyi kullanabilsin
     yil = ay = None
@@ -190,7 +190,7 @@ def egitmen_paneli(request):
 @staff_member_required
 def gunluk_yoklama(request):
     """Bugünün randevularını saat sırasına göre listeleyen yoklama ekranı."""
-    bugun = timezone.now().date()
+    bugun = timezone.localdate()
     randevular = (
         Randevu.objects
         .filter(tarih=bugun)

@@ -32,7 +32,7 @@
     <!-- 1. ADIM: CİHAZ + TARİH SEÇİMİ -->
     <div class="card filter-card mb-3 p-3">
         <form method="GET" class="row g-3 align-items-end">
-            {% if secili_lab_id %}<input type="hidden" name="lab" value="{{ secili_lab_id }}">{% endif %}
+            {% if secili_lab_id %}<input type="hidden" name="lab" value="{{ secili_lab_id|stringformat:'s' }}">{% endif %}
             <div class="col-md-5 col-12">
                 <label class="form-label small fw-semibold text-secondary mb-1">Cihaz</label>
                 <select name="cihaz" class="form-select" onchange="this.form.submit()">
@@ -49,7 +49,7 @@
                 <input type="date" name="tarih" value="{{ secili_tarih }}" min="{{ bugun }}"
                        class="form-control" onchange="this.form.submit()">
             </div>
-            {% if secili_kullanici_id %}<input type="hidden" name="kullanici" value="{{ secili_kullanici_id }}">{% endif %}
+            {% if secili_kullanici_id %}<input type="hidden" name="kullanici" value="{{ secili_kullanici_id|stringformat:'s' }}">{% endif %}
             <div class="col-md-3 col-12">
                 <button type="submit" class="btn btn-primary w-100">
                     <i class="bi bi-search me-1"></i> Saatleri Göster

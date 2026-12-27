@@ -36,7 +36,7 @@
                 <i class="bi bi-book me-1"></i> Kullanım Kılavuzu
             </a>
             {% endif %}
-            <a href="{% url 'toplu_randevu' %}?lab={{ lab.id }}" class="btn btn-success px-3">
+            <a href="{% url 'toplu_randevu' %}?lab={{ lab.id|stringformat:'d' }}" class="btn btn-success px-3">
                 <i class="bi bi-calendar-plus me-1"></i> Toplu Randevu
             </a>
             <a href="{% url 'lab_takvim' lab.id %}" class="btn btn-outline-primary px-3">

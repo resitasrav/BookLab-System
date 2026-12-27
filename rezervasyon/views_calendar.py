@@ -1,12 +1,10 @@
 # Bu dosya views.py dosyasindan ayrildi.
 # TURKCE ARAMA ANAHTARLARI: view, sayfa, islem, BookLab
 
-import json
 import logging
 from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
-from django.core.serializers.json import DjangoJSONEncoder
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
 
@@ -35,12 +33,11 @@ def genel_takvim(request):
         {"id": c.id, "isim": f"{c.lab.isim} — {c.isim}", "lab_id": c.lab_id}
         for c in cihazlar_sorgu
     ]
-    cihazlar_json = json.dumps(cihazlar, cls=DjangoJSONEncoder)
     return render(
         request,
         "genel_takvim.html",
         {
-            "cihazlar_json": cihazlar_json,
+            "cihazlar_json": cihazlar,
             "labs": labs,
         },
     )
@@ -114,7 +111,7 @@ def lab_takvim(request, lab_id):
         {
             "lab": lab,
             "cihazlar": cihazlar,
-            "cihazlar_json": json.dumps(cihazlar, cls=DjangoJSONEncoder),
+            "cihazlar_json": cihazlar,
         },
     )
 

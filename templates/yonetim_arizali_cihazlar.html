@@ -160,7 +160,7 @@
                         <select name="lab" class="form-select" required>
                             <option value="">Laboratuvar seçin...</option>
                             {% for lab in laboratuvarlar %}
-                            <option value="{{ lab.id }}">{{ lab.isim }}</option>
+                            <option value="{{ lab.id|stringformat:'d' }}">{{ lab.isim }}</option>
                             {% endfor %}
                         </select>
                     </div>
