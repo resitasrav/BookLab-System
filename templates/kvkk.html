@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}KVKK Aydınlatma Metni ve Gizlilik Politikası — BookLab{% endblock %}
+{% block meta_description %}BookLab Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi 6698 sayılı KVKK Aydınlatma Metni, çerez ve gizlilik politikası.{% endblock %}
+
+{% block icerik %}
+<div class="row justify-content-center pb-5">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm overflow-hidden" style="border-top: 3px solid var(--bl-primary) !important;">
+            <div class="card-header py-4 px-4 px-md-5 border-bottom">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <span class="status-chip approved mb-2">6698 Sayılı Kanun</span>
+                        <h1 class="h4 fw-bold text-dark mb-1">KVKK Aydınlatma Metni ve Gizlilik Politikası</h1>
+                        <p class="text-muted small mb-0">Son Güncelleme: {{ son_guncelleme }}</p>
+                    </div>
+                    <a href="{% url 'anasayfa' %}" class="btn btn-outline-primary btn-sm px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Ana Sayfa
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-md-5" style="line-height: 1.72; font-size: 0.93rem;">
+                <section class="mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-2">1. Veri Sorumlusu ve Kapsam</h2>
+                    <p class="text-secondary mb-0">
+                        İşbu Aydınlatma Metni, <strong>BookLab Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi</strong>
+                        (<strong>BookLab</strong>) kullanıcılarının kişisel verilerinin, <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)</strong>
+                        ve ilgili mevzuata uygun olarak işlenmesine, saklanmasına ve korunmasına ilişkin esasları açıklamak amacıyla hazırlanmıştır.
+                        Sistemin kurumsal bir üniversite veya laboratuvar bünyesinde kullanılması halinde veri sorumlusu ilgili yetkili birim/yönetimdir.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-2">2. İşlenen Kişisel Veri Kategorileri</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 28%;">Veri Kategorisi</th>
+                                    <th>İşlenen Veriler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-semibold text-dark">Kimlik Bilgileri</td>
+                                    <td>Ad, soyad, kullanıcı adı</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-dark">İletişim Bilgileri</td>
+                                    <td>E-posta adresi, telefon numarası</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-dark">İşlem ve Kullanım Verileri</td>
+                                    <td>Cihaz/laboratuvar randevu tarih ve saatleri, yoklama (geldi/gelmedi) durumları, arıza/sorun bildirimleri, sistem içi sohbet ve yönetici mesajları</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-dark">Görsel Veriler (İsteğe Bağlı)</td>
+                                    <td>Kullanıcının kendi tercihiyle yüklediği profil fotoğrafı</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-dark">İşlem Güvenliği ve Oturum</td>
+                                    <td>KVKK onay zaman damgası, e-posta doğrulama tarihi, oturum ve CSRF güvenlik çerezleri</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-2">3. Kişisel Verilerin İşlenme Amaçları</h2>
+                    <ul class="text-secondary mb-0 ps-3">
+                        <li>Üyelik oluşturma, e-posta doğrulama ve yetkili yönetici onay süreçlerinin yürütülmesi,</li>
+                        <li>Laboratuvar cihazları için çakışmasız randevu planlaması, takvim görünümü ve yoklama takibi,</li>
+                        <li>Cihaz bakım/arıza bildirimlerinin kaydedilmesi ve kullanıcı bilgilendirme/mesajlaşma akışının sağlanması,</li>
+                        <li>Kullanıcıya özel randevu geçmişi ve kurumsal PDF/Excel raporlarının üretilmesi,</li>
+                        <li>Bilgi güvenliği, yetkisiz erişimin önlenmesi ve sistem kararlılığının korunması.</li>
+                    </ul>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-2">4. İşlemenin Hukuki Sebepleri</h2>
+                    <p class="text-secondary mb-0">
+                        Kişisel verileriniz KVKK'nın 5. maddesi kapsamında; <strong>hizmetin/sözleşmenin ifasıyla doğrudan ilgili olması (m.5/2-c)</strong>,
+                        <strong>veri sorumlusunun hukuki yükümlülüğünü yerine getirmesi (m.5/2-ç)</strong>,
+                        <strong>ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaat (m.5/2-f)</strong>
+                        ve isteğe bağlı profil fotoğrafı gibi alanlarda <strong>açık rıza (m.5/1)</strong> hukuki sebeplerine dayanılarak elektronik ortamda işlenmektedir.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-2">5. Verilerin Aktarımı ve Çerez Politikası</h2>
+                    <ul class="text-secondary mb-0 ps-3">
+                        <li><strong>Üçüncü Taraflarla Paylaşım:</strong> Kişisel verileriniz reklam, pazarlama veya ticari amaçlarla üçüncü kişilere <strong>satılmaz ve aktarılmaz</strong>. Yalnızca doğrulama kodu ve şifre sıfırlama e-postalarının iletimi için güvenli SMTP e-posta sunucusu üzerinden işlem yapılır; iç laboratuvar verileri misafir kullanıcılara kapalıdır.</li>
+                        <li><strong>Çerezler ve Yerel Depolama:</strong> BookLab yalnızca oturum yönetimi (`sessionid`) ve CSRF saldırı koruması (`csrftoken`) için <strong>zorunlu teknik çerezler</strong> kullanır. Tema seçimi ve duyuru görünüm tercihi yalnızca tarayıcınızda (`localStorage`/`sessionStorage`) saklanır; üçüncü taraf takip veya reklam çerezi kullanılmaz.</li>
+                    </ul>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-2">6. Veri Güvenliği ve Saklama Süresi</h2>
+                    <p class="text-secondary mb-0">
+                        Kullanıcı parolaları geri döndürülemez tek yönlü kriptografik özetleme (PBKDF2) ile saklanır; sistem yöneticileri dahil hiç kimse parolanızı göremez.
+                        Tüm iletişim HTTPS şifrelemesi, rol bazlı erişim kontrolü ve CSRF koruması altındadır. Verileriniz üyeliğiniz devam ettiği sürece ve ilgili akademik/idari kayıt yükümlülüğü boyunca saklanır; hesap silme talebiniz üzerine mevzuatın izin verdiği ölçüde silinir veya anonimleştirilir.
+                    </p>
+                </section>
+
+                <section class="mb-2">
+                    <h2 class="h6 fw-bold text-dark mb-2">7. KVKK Madde 11 Kapsamındaki Haklarınız ve Başvuru</h2>
+                    <p class="text-secondary mb-2">
+                        KVKK'nın 11. maddesi uyarınca; kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, işlenme amacını öğrenme, eksik veya yanlış işlenmişse düzeltilmesini isteme, silinmesini/yok edilmesini talep etme ve kanuna aykırı işleme nedeniyle zararın giderilmesini isteme haklarına sahipsiniz.
+                    </p>
+                    <div class="p-3 rounded border bg-light small text-secondary">
+                        <strong>Başvuru ve İletişim:</strong> Haklarınıza ilişkin taleplerinizi sistem yöneticisine veya
+                        <a href="https://github.com/resitasrav/BookLab-System" target="_blank" rel="noopener noreferrer" class="fw-semibold text-primary text-decoration-none">BookLab iletişim kanalları</a>
+                        üzerinden iletebilirsiniz. Başvurularınız en geç 30 gün içinde ücretsiz olarak sonuçlandırılır.
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

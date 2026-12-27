@@ -273,3 +273,8 @@ def istatistikler(request):
         }
 
     return render(request, "istatistikler.html", context)
+
+
+def kvkk_aydinlatma(request):
+    """6698 sayili KVKK Aydinlatma Metni ve Gizlilik Politikasi sayfasi."""
+    return render(request, "kvkk.html", {"son_guncelleme": "27 Aralık 2026"})

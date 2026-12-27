@@ -33,6 +33,7 @@ urlpatterns = [
     # ========================================================
     path("", views.anasayfa, name="anasayfa"),
     path("istatistikler/", views.istatistikler, name="istatistikler"),
+    path("kvkk/", views.kvkk_aydinlatma, name="kvkk_aydinlatma"),
     path("robots.txt", views.robots_txt, name="robots_txt"),
     path("sitemap.xml", views.sitemap_xml, name="sitemap_xml"),
     path("googleb2cd96e0d1f92f64.html", views.google_site_verification, name="google_site_verification"),

@@ -124,6 +124,7 @@ def email_dogrulama(request):
             profil.telefon = user_data.get('telefon', '')
             profil.email_dogrulandi = True
             profil.email_dogrulama_tarihi = timezone.now()
+            profil.kvkk_onay_tarihi = timezone.now()
             profil.save()
 
             for key in ("temp_user_data", "dogrulama_kodu", "kod_olusturma_tarihi"):

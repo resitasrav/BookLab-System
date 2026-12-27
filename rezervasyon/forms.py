@@ -80,8 +80,13 @@ class KayitFormu(forms.ModelForm):
         required=True,
         widget=forms.PasswordInput(render_value=True, attrs={"class": "form-control", "placeholder": "********"})
     )
+    kvkk_onay = forms.BooleanField(
+        label="KVKK Aydınlatma Metni'ni okudum, kabul ediyorum.",
+        required=True,
+        error_messages={"required": "Kayıt olabilmek için KVKK Aydınlatma Metni'ni onaylamanız gerekir."},
+    )
 
-    field_order = ["username", "first_name", "last_name", "email", "telefon", "password", "password_confirm"]
+    field_order = ["username", "first_name", "last_name", "email", "telefon", "password", "password_confirm", "kvkk_onay"]
 
     class Meta:
         model = User

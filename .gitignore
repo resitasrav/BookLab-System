@@ -59,3 +59,8 @@ graphify-out/
 .agents/rules/graphify.md
 .agents/workflows/graphify.md
 
+# =========================
+# Yerel Plan & Mobil Yol Haritası (push edilmez)
+# =========================
+mobil_app.md
+

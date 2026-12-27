@@ -38,6 +38,7 @@ def sitemap_xml(request):
     bugun = timezone.localdate().isoformat()
     sayfalar = [
         (reverse("anasayfa"), "daily", "1.0"),
+        (reverse("kvkk_aydinlatma"), "monthly", "0.6"),
         (reverse("giris"), "monthly", "0.7"),
         (reverse("kayit"), "monthly", "0.8"),
     ]

@@ -275,6 +275,10 @@
                     <span class="fw-semibold text-dark">BookLab</span>
                     <span class="badge bg-light text-secondary border fw-semibold" style="font-size: 0.7rem;">v2.0.0</span>
                     <span class="text-muted">&copy; {% now "Y" %}</span>
+                    <span class="footer-divider d-none d-sm-inline-block"></span>
+                    <a href="{% url 'kvkk_aydinlatma' %}" class="text-secondary text-decoration-none small fw-medium">
+                        <i class="bi bi-shield-check me-1"></i>KVKK &amp; Gizlilik
+                    </a>
                     {% if user.is_authenticated %}
                     <span class="footer-divider d-none d-sm-inline-block"></span>
                     <button type="button" class="btn btn-link text-secondary text-decoration-none p-0 small fw-medium"

@@ -827,3 +827,29 @@ class SifreSifirlamaVeIletisimTestleri(TestCase):
         # Yönetici moderasyon olarak u1'in mesajını silebilir
         self.client.force_login(self.admin)
         self.assertEqual(self.client.post(f"/api/sohbet/sil/{msg1_id}/").status_code, 200)
+
+    def test_kvkk_sayfasi_sitemap_ve_kayit_onay_zorunlulugu(self):
+        from .forms import KayitFormu
+
+        r_kvkk = self.client.get("/kvkk/")
+        self.assertEqual(r_kvkk.status_code, 200)
+        self.assertContains(r_kvkk, "6698 sayılı")
+
+        r_map = self.client.get("/sitemap.xml")
+        self.assertContains(r_map, "/kvkk/")
+
+        base_data = {
+            "username": "kvkk_yeni",
+            "first_name": "Deniz",
+            "last_name": "Yılmaz",
+            "email": "deniz@booklab.test",
+            "telefon": "05551112233",
+            "password": "StrongPass123!",
+            "password_confirm": "StrongPass123!",
+        }
+        form_onaysiz = KayitFormu(data=base_data)
+        self.assertFalse(form_onaysiz.is_valid())
+        self.assertIn("kvkk_onay", form_onaysiz.errors)
+
+        form_onayli = KayitFormu(data={**base_data, "kvkk_onay": True})
+        self.assertTrue(form_onayli.is_valid(), form_onayli.errors)

@@ -182,6 +182,11 @@ class Profil(models.Model):
         blank=True,
         verbose_name="Email Doğrulama Tarihi"
     )
+    kvkk_onay_tarihi = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="KVKK Aydınlatma Onay Tarihi"
+    )
 
     class Meta:
         verbose_name = "Kullanıcı Profili"
