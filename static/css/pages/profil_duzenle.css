@@ -1,100 +1,148 @@
-/* TURKCE ARAMA: profil_duzenle sayfa stili bolum 1 */
-/* BTÜ Temalı Arka Plan ve Kart Yapısı */
-    :root { --btu-blue: #003366; --btu-accent: #00a8cc; }
+.profile-edit-page {
+    width: min(100%, 780px);
+    margin-inline: auto;
+}
 
-    .profile-card {
-        border: none;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 10px 30px rgba(0, 51, 102, 0.1) !important;
-        overflow: hidden;
+.profile-edit-page .profile-card {
+    overflow: hidden;
+    border: 1px solid var(--bl-border);
+    border-radius: 1rem;
+    background: var(--bl-surface);
+    box-shadow: 0 10px 28px rgba(15, 41, 66, 0.08);
+}
+
+.profile-edit-page .profile-header {
+    padding: 1.25rem 1.5rem 1.1rem;
+    background: linear-gradient(125deg, var(--bl-navy), var(--bl-primary));
+}
+
+.profile-edit-page .profile-header p {
+    margin: 0.4rem 0 0;
+}
+
+.profile-edit-page .profile-img-container {
+    position: relative;
+    z-index: 1;
+    margin-top: -3rem;
+    margin-bottom: 0.75rem !important;
+}
+
+.profile-edit-page .profile-img {
+    width: 6rem;
+    height: 6rem;
+    border: 4px solid var(--bl-surface);
+    object-fit: cover;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.profile-edit-page .card-body {
+    padding: 1.25rem 1.5rem 1.5rem !important;
+}
+
+.profile-edit-page .row.mb-5 {
+    margin-bottom: 1.25rem !important;
+}
+
+.profile-edit-page .row.mb-4 {
+    margin-bottom: 0.75rem !important;
+}
+
+.profile-edit-page .row > .col-12.mb-4 {
+    margin-bottom: 0.75rem !important;
+}
+
+.profile-edit-page .section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--bl-border);
+    color: var(--bl-primary);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.profile-edit-page .form-label {
+    margin-bottom: 0.35rem;
+    color: var(--bl-ink-secondary);
+    font-size: 0.83rem;
+    font-weight: 650;
+}
+
+.profile-edit-page .form-control {
+    min-height: 2.6rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--bl-border-strong);
+    border-radius: 0.6rem;
+}
+
+.profile-edit-page .form-control:focus {
+    border-color: var(--bl-teal);
+    box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.12);
+}
+
+.profile-edit-page .form-text {
+    line-height: 1.45;
+}
+
+.profile-edit-page .profile-upload {
+    height: 100%;
+    padding: 0.8rem 1rem !important;
+    border-color: var(--bl-border) !important;
+    border-radius: 0.7rem !important;
+    background: var(--bl-subtle) !important;
+}
+
+.profile-edit-page .profile-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.65rem !important;
+    margin-top: 1.25rem !important;
+}
+
+.profile-edit-page .profile-actions .btn {
+    min-height: 2.75rem;
+    padding: 0.6rem 0.9rem !important;
+    border-radius: 0.65rem !important;
+    font-size: 0.9rem;
+}
+
+.profile-edit-page .profile-actions .btn-outline-secondary {
+    border-width: 1px;
+}
+
+@media (max-width: 575.98px) {
+    .profile-edit-page {
+        width: 100%;
     }
 
-    .profile-header {
-        background: linear-gradient(135deg, var(--btu-blue) 0%, #0056b3 100%);
-        padding: 3rem 1rem;
-        position: relative;
+    .profile-edit-page .profile-header {
+        padding: 1rem 0.85rem 0.9rem;
     }
 
-    /* Profil Resmi Tasarımı */
-    .profile-img-container {
-        position: relative;
-        margin-top: -75px;
-        z-index: 5;
+    .profile-edit-page .profile-header h3 {
+        font-size: 1.1rem;
     }
 
-    .profile-img {
-        width: 150px; 
-        height: 150px; 
-        object-fit: cover; 
-        border: 6px solid #ffffff;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        transition: transform 0.3s ease;
+    .profile-edit-page .profile-header p {
+        font-size: 0.78rem;
     }
 
-    .profile-img:hover { transform: scale(1.05); }
-
-    /* Form Elemanları Özelleştirmesi */
-    .form-label {
-        font-weight: 700;
-        color: var(--btu-blue);
-        margin-bottom: 0.5rem;
-        font-size: 0.9rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+    .profile-edit-page .card-body {
+        padding: 1rem 0.85rem 1.1rem !important;
     }
 
-    .form-control {
-        border-radius: 12px;
-        border: 2px solid #edf2f7;
-        padding: 0.75rem 1rem;
-        transition: all 0.2s;
+    .profile-edit-page .profile-img-container {
+        margin-top: -2.5rem;
     }
 
-    .form-control:focus {
-        border-color: var(--btu-accent);
-        box-shadow: 0 0 0 0.25rem rgba(0, 168, 204, 0.15);
+    .profile-edit-page .profile-img {
+        width: 5rem;
+        height: 5rem;
+        border-width: 3px;
     }
 
-    /* Bölüm Başlıkları */
-    .section-title {
-        color: var(--btu-accent);
-        font-weight: 800;
-        border-bottom: 2px solid #f0f4f8;
-        padding-bottom: 0.5rem;
+    .profile-edit-page .profile-actions {
+        grid-template-columns: 1fr;
     }
-
-    /* MOBİL RESPONSIVE */
-    @media (max-width: 992px) {
-        .col-lg-8 { width: 100%; max-width: 100%; }
-        .profile-card { border-radius: 15px; }
-        .profile-header { padding: 2rem 1rem; }
-        h3 { font-size: 1.3rem; }
-        p { font-size: 0.9rem; }
-    }
-
-    @media (max-width: 768px) {
-        .profile-header { padding: 1.5rem 1rem; }
-        .profile-img-container { margin-top: -60px; }
-        .profile-img { width: 120px; height: 120px; border: 5px solid #fff; }
-        .form-label { font-size: 0.8rem; }
-        .form-control { padding: 0.65rem 0.8rem; font-size: 0.9rem; }
-        .section-title { font-size: 1rem; }
-        h3 { font-size: 1.15rem; }
-        .btn { font-size: 0.85rem; }
-    }
-
-    @media (max-width: 576px) {
-        .container { padding-left: 8px; padding-right: 8px; }
-        .card { border-radius: 12px; }
-        .profile-header { padding: 1.2rem 0.8rem; }
-        .profile-img-container { margin-top: -50px; }
-        .profile-img { width: 100px; height: 100px; border: 4px solid #fff; }
-        h3 { font-size: 1rem; }
-        p { font-size: 0.8rem; }
-        .form-label { font-size: 0.75rem; }
-        .form-control { padding: 0.6rem 0.7rem; font-size: 0.85rem; }
-        .section-title { font-size: 0.9rem; }
-        .btn { padding: 0.5rem 0.8rem; font-size: 0.8rem; }
-    }
+}

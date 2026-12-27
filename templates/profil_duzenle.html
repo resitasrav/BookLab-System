@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block extra_css %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/pages/profil_duzenle.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/profil_duzenle.css' %}?v=2.0.0">
 {% endblock %}
 
 {% block icerik %}
 
-<div class="container mt-2 mb-5">
+<div class="profile-edit-page mt-2 mb-5">
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <div class="card profile-card">
@@ -56,8 +56,8 @@
                                 <h5 class="section-title"><i class="bi bi-mortarboard-fill me-2"></i>Akademik & İletişim</h5>
                             </div>
                             
-                            <div class="col-12 mb-4">
-                                <div class="bg-light p-3 rounded-4 border text-center">
+                            <div class="col-md-7 mb-3">
+                                <div class="profile-upload bg-light p-3 rounded-4 border text-center">
                                     <label class="form-label mb-2">
                                         <i class="bi bi-image me-2"></i>Profil Resmi
                                     </label>
@@ -76,13 +76,13 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-12 mb-3">
+                            <div class="col-md-5 mb-3">
                                 <label class="form-label">Telefon Numarası</label>
                                 {{ p_form.telefon }}
                             </div>
                         </div>
 
-                        <div class="d-grid gap-3 mt-5">
+                        <div class="profile-actions d-grid gap-3 mt-5">
                             <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm py-3">
                                 <i class="bi bi-check-circle-fill me-2"></i>Değişiklikleri Uygula
                             </button>
@@ -99,7 +99,7 @@
 
 <script>
     // Form elemanlarına bootstrap class'larını dinamik ekleme (Eğer forms.py'da eklenmediyse)
-    document.querySelectorAll('input, select').forEach(item => {
+    document.querySelectorAll('.profile-edit-page input, .profile-edit-page select').forEach(item => {
         item.classList.add('form-control');
     });
 </script>
