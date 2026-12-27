@@ -179,6 +179,14 @@ def egitmen_paneli(request):
         "search_ay": ay_ara,
         "top_users_of_top_lab": top_users_of_top_lab,
         "top_lab_name": top_lab_name,
+        "bekleyen_kullanicilar": list(
+            User.objects.filter(is_active=False).order_by("-date_joined")[:8]
+        ),
+        "yonetim_laboratuvarlari": list(Laboratuvar.objects.only("id", "isim").order_by("isim")),
+        "mesaj_alicilari": list(
+            User.objects.filter(is_active=True).exclude(pk=request.user.pk)
+            .only("id", "username", "first_name", "last_name").order_by("first_name", "username")
+        ),
     }
     return render(request, "yonetim_paneli.html", context)
 
@@ -572,7 +580,7 @@ def cihaz_ekle(request):
 
     if not lab_id.isdigit() or not isim:
         messages.error(request, "Lütfen laboratuvar seçin ve cihaz adını girin.")
-        return _guvenli_donus(request, "arizali_cihaz_listesi")
+        return _guvenli_donus(request, "egitmen_paneli")
 
     lab = get_object_or_404(Laboratuvar, id=int(lab_id))
     Cihaz.objects.create(
@@ -584,7 +592,7 @@ def cihaz_ekle(request):
     )
     _badge_cache_temizle()
     messages.success(request, f"'{isim}' cihazı {lab.isim} laboratuvarına eklendi.")
-    return _guvenli_donus(request, "arizali_cihaz_listesi")
+    return _guvenli_donus(request, "egitmen_paneli")
 
 
 IZINLI_KILAVUZ_UZANTILARI = {".pdf", ".doc", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".webp"}
@@ -608,11 +616,11 @@ def lab_ekle(request):
 
     if not isim:
         messages.error(request, "Laboratuvar adı boş bırakılamaz.")
-        return _guvenli_donus(request, "arizali_cihaz_listesi")
+        return _guvenli_donus(request, "egitmen_paneli")
 
     if not _kilavuz_uzanti_gecerli_mi(kilavuz):
         messages.error(request, "Kullanım kılavuzu için yalnızca PDF, Word (DOC/DOCX), TXT veya görsel dosyaları yüklenebilir.")
-        return _guvenli_donus(request, "arizali_cihaz_listesi")
+        return _guvenli_donus(request, "egitmen_paneli")
 
     Laboratuvar.objects.create(
         isim=isim,

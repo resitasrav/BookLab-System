@@ -34,6 +34,36 @@
         </form>
     </div>
 
+    <!-- HIZLI YONETIM ISLEMLERI -->
+    <section class="card mb-4" aria-labelledby="hizliIslemlerBaslik">
+        <div class="card-body p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div><h3 class="h6 fw-bold mb-1" id="hizliIslemlerBaslik">H&#305;zl&#305; i&#351;lemler</h3><p class="small text-muted mb-0">S&#305;k kullan&#305;lan ekleme ve g&ouml;nderme i&#351;lemleri bu sayfadan yap&#305;labilir.</p></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#hizliLabModal"><i class="bi bi-building-add me-1"></i>Laboratuvar ekle</button>
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#hizliCihazModal"><i class="bi bi-plus-lg me-1"></i>Cihaz ekle</button>
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#hizliDuyuruModal"><i class="bi bi-megaphone me-1"></i>Duyuru yay&#305;nla</button>
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#hizliMesajModal"><i class="bi bi-chat-left-text me-1"></i>Mesaj g&ouml;nder</button>
+                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'yonetim_duyurular' %}">Duyuru y&ouml;netimi</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'yonetim_mesajlar' %}">Mesaj ge&ccedil;mi&#351;i</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'kullanici_listesi' %}">Kullan&#305;c&#305;lar</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'arizali_cihaz_listesi' %}">Cihaz y&ouml;netimi</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if bekleyen_kullanicilar %}
+    <section class="card mb-4" aria-labelledby="bekleyenUyelerBaslik">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center gap-2"><h3 class="h6 fw-bold mb-0" id="bekleyenUyelerBaslik">Onay bekleyen kullan&#305;c&#305;lar</h3><a class="btn btn-link btn-sm p-0" href="{% url 'kullanici_listesi' %}?durum=bekleyen">T&uuml;m&uuml;n&uuml; g&ouml;r</a></div>
+        <div class="list-group list-group-flush">
+            {% for bekleyen in bekleyen_kullanicilar %}
+            <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2"><div class="min-w-0"><strong>{{ bekleyen.get_full_name|default:bekleyen.username }}</strong><span class="small text-muted ms-2">@{{ bekleyen.username }}</span></div><form method="post" action="{% url 'kullanici_durum_degistir' bekleyen.id %}">{% csrf_token %}<input type="hidden" name="islem" value="aktif"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-success btn-sm" type="submit">Onayla</button></form></div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <!-- KPI KARTLARI -->
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">
@@ -228,6 +258,69 @@
             </div>
         </div>
     </div>
+</div>
+
+<!-- Hizli islemler: ekleme ve gonderme formlari -->
+<div class="modal fade" id="hizliLabModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="post" action="{% url 'lab_ekle' %}" enctype="multipart/form-data">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div class="modal-header"><h2 class="modal-title fs-5">Laboratuvar ekle</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+            <div class="modal-body">
+                <label class="form-label" for="hizliLabAdi">Laboratuvar ad&#305;</label><input class="form-control mb-3" id="hizliLabAdi" name="isim" maxlength="100" required>
+                <label class="form-label" for="hizliLabAciklama">A&ccedil;&#305;klama</label><textarea class="form-control mb-3" id="hizliLabAciklama" name="aciklama" rows="3"></textarea>
+                <label class="form-label" for="hizliLabResim">Foto&#287;raf (iste&#287;e ba&#287;l&#305;)</label><input class="form-control" id="hizliLabResim" type="file" name="resim" accept="image/*">
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazge&ccedil;</button><button class="btn btn-primary" type="submit">Kaydet</button></div>
+        </form>
+    </div></div>
+</div>
+<div class="modal fade" id="hizliCihazModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="post" action="{% url 'cihaz_ekle' %}" enctype="multipart/form-data">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div class="modal-header"><h2 class="modal-title fs-5">Cihaz ekle</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+            <div class="modal-body">
+                <label class="form-label" for="hizliCihazLab">Laboratuvar</label>
+                <select class="form-select mb-3" id="hizliCihazLab" name="lab" required><option value="">Laboratuvar se&ccedil;in</option>{% for lab in yonetim_laboratuvarlari %}<option value="{{ lab.id }}">{{ lab.isim }}</option>{% endfor %}</select>
+                <label class="form-label" for="hizliCihazAdi">Cihaz ad&#305;</label><input class="form-control mb-3" id="hizliCihazAdi" name="isim" maxlength="100" required>
+                <label class="form-label" for="hizliCihazAciklama">A&ccedil;&#305;klama</label><textarea class="form-control mb-3" id="hizliCihazAciklama" name="aciklama" rows="3"></textarea>
+                <label class="form-label" for="hizliCihazResim">Foto&#287;raf (iste&#287;e ba&#287;l&#305;)</label><input class="form-control" id="hizliCihazResim" type="file" name="resim" accept="image/*">
+                <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="aktif_mi" id="hizliCihazAktif" checked><label class="form-check-label" for="hizliCihazAktif">Hemen kullan&#305;ma a&ccedil;&#305;k olsun</label></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazge&ccedil;</button><button class="btn btn-primary" type="submit">Kaydet</button></div>
+        </form>
+    </div></div>
+</div>
+<div class="modal fade" id="hizliDuyuruModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="post" action="{% url 'duyuru_ekle' %}" enctype="multipart/form-data">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div class="modal-header"><h2 class="modal-title fs-5">Duyuru yay&#305;nla</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+            <div class="modal-body">
+                <label class="form-label" for="hizliDuyuruBaslik">Ba&#351;l&#305;k</label><input class="form-control mb-3" id="hizliDuyuruBaslik" name="baslik" maxlength="200" required>
+                <label class="form-label" for="hizliDuyuruIcerik">&#304;&ccedil;erik</label><textarea class="form-control mb-3" id="hizliDuyuruIcerik" name="icerik" rows="4"></textarea>
+                <label class="form-label" for="hizliDuyuruResim">G&ouml;rsel (iste&#287;e ba&#287;l&#305;)</label><input class="form-control mb-3" type="file" id="hizliDuyuruResim" name="gorsel" accept="image/*">
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="kapatilabilir_mi" id="hizliDuyuruKapat" checked><label class="form-check-label" for="hizliDuyuruKapat">Kullan&#305;c&#305;lar duyuruyu kapatabilsin</label></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazge&ccedil;</button><button class="btn btn-primary" type="submit">Yay&#305;nla</button></div>
+        </form>
+    </div></div>
+</div>
+<div class="modal fade" id="hizliMesajModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="post" action="{% url 'kullanici_mesaj_gonder' %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div class="modal-header"><h2 class="modal-title fs-5">Mesaj g&ouml;nder</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+            <div class="modal-body">
+                <label class="form-label" for="hizliMesajAlici">Al&#305;c&#305;</label>
+                <select class="form-select mb-3" id="hizliMesajAlici" name="alici" required><option value="">Kullan&#305;c&#305; se&ccedil;in</option><option value="tum_aktif">T&uuml;m aktif kullan&#305;c&#305;lar</option>{% for alici in mesaj_alicilari %}<option value="{{ alici.id }}">{{ alici.get_full_name|default:alici.username }} (@{{ alici.username }})</option>{% endfor %}</select>
+                <label class="form-label" for="hizliMesajBaslik">Konu</label><input class="form-control mb-3" id="hizliMesajBaslik" name="baslik" maxlength="120">
+                <label class="form-label" for="hizliMesajIcerik">Mesaj</label><textarea class="form-control" id="hizliMesajIcerik" name="icerik" rows="4" maxlength="1000" required></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazge&ccedil;</button><button class="btn btn-primary" type="submit">G&ouml;nder</button></div>
+        </form>
+    </div></div>
 </div>
 
 {{ lab_isimleri|json_script:"labIsimleriData" }}
