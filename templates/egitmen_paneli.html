@@ -5,103 +5,92 @@
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container mt-2 mb-5">
-    <div class="d-flex justify-content-between align-items-end mb-4 border-bottom pb-3">
+<div class="pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h2 class="text-primary fw-bold mb-0">
-                <i class="bi bi-clipboard-check-fill me-2 text-info"></i>Günlük Yoklama Listesi
-            </h2>
-            <p class="text-muted mb-0 small ps-5">Laboratuvar kullanım durumlarını buradan yönetebilirsiniz.</p>
+            <h2 class="page-heading">Günlük Yoklama</h2>
+            <p class="page-subheading">{{ bugun|date:"d F Y, l" }} &middot; Bugünün laboratuvar randevuları</p>
         </div>
-        <div class="text-end">
-            <span class="badge bg-white text-dark border shadow-sm px-3 py-2 mb-2 d-inline-block">
-                <i class="bi bi-calendar3 me-2 text-primary"></i>{{ bugun|date:"d F Y, l" }}
-            </span>
-            <br>
-            <a href="/admin/" class="btn btn-sm btn-outline-dark rounded-pill px-3 me-1">
-                <i class="bi bi-gear"></i> Sistem Yönetimi (Admin)
+        <div class="d-flex gap-2">
+            <a href="{% url 'egitmen_paneli' %}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Yönetim Paneli
             </a>
-            <a href="{% url 'anasayfa' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                <i class="bi bi-house-door"></i> Ana Sayfa
+            <a href="{% url 'tum_randevular' %}" class="btn btn-outline-secondary btn-sm px-3">
+                Tüm Randevular
             </a>
         </div>
     </div>
 
-    <div class="card shadow-lg attendance-card">
+    <div class="card attendance-card">
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle text-center mb-0">
-                    <thead style="background-color: #003366; color: white;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                         <tr>
-                            <th class="py-3 px-4">Saat</th>
-                            <th class="text-start">Öğrenci Bilgisi</th>
-                            <th class="text-start">Laboratuvar / Cihaz</th>
-                            <th>Mevcut Durum</th>
-                            <th class="pe-4">İşlem (Yoklama)</th>
+                            <th class="ps-4">Saat</th>
+                            <th>Kullanıcı</th>
+                            <th>Cihaz / Laboratuvar</th>
+                            <th class="text-center">Durum</th>
+                            <th class="text-end pe-4">Yoklama</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for randevu in randevular %}
                         <tr>
-                            <td class="fw-bold text-primary px-4">
-                                <span class="d-block fs-5">{{ randevu.baslangic_saati|time:"H:i" }}</span>
-                                <small class="text-muted fw-normal">{{ randevu.bitis_saati|time:"H:i" }}'ye kadar</small>
-                            </td>
-
-                            <td class="text-start py-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="avatar-circle bg-light text-primary fw-bold rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; border: 1px solid #eee;">
-                                        {{ randevu.kullanici.username|slice:":1"|upper }}
-                                    </div>
-                                    <div>
-                                        <span class="fw-bold text-dark d-block">@{{ randevu.kullanici.username }}</span>
-                                        <small class="text-muted">{{ randevu.kullanici.email }}</small>
-                                    </div>
-                                </div>
-                            </td>
-
-                            <td class="text-start">
-                                <span class="fw-bold">{{ randevu.cihaz.isim }}</span> <br>
-                                <span class="badge bg-light text-secondary border fw-normal">{{ randevu.cihaz.lab.isim }}</span>
+                            <td class="ps-4 tabular-nums">
+                                <div class="fw-bold text-dark">{{ randevu.baslangic_saati|time:"H:i" }}</div>
+                                <div class="text-muted small">{{ randevu.bitis_saati|time:"H:i" }} bitiş</div>
                             </td>
 
                             <td>
+                                <div class="fw-semibold text-dark small">
+                                    {{ randevu.kullanici.get_full_name|default:randevu.kullanici.username }}
+                                </div>
+                                <div class="text-muted small">@{{ randevu.kullanici.username }}</div>
+                            </td>
+
+                            <td>
+                                <div class="fw-semibold text-dark small">{{ randevu.cihaz.isim }}</div>
+                                <div class="text-muted small">{{ randevu.cihaz.lab.isim }}</div>
+                            </td>
+
+                            <td class="text-center">
                                 {% if randevu.durum == 'onay_bekleniyor' or randevu.durum == 'onaylandi' %}
-                                <span class="badge badge-btu bg-warning text-dark shadow-sm">⏳ Bekleniyor</span>
+                                    <span class="status-chip pending">Bekleniyor</span>
                                 {% elif randevu.durum == 'geldi' %}
-                                <span class="badge badge-btu bg-success shadow-sm">✅ Geldi</span>
+                                    <span class="status-chip done">Geldi</span>
                                 {% elif randevu.durum == 'gelmedi' %}
-                                <span class="badge badge-btu bg-danger shadow-sm">❌ Gelmedi</span>
+                                    <span class="status-chip danger">Gelmedi</span>
                                 {% else %}
-                                <span class="badge badge-btu bg-secondary shadow-sm">{{ randevu.durum }}</span>
+                                    <span class="status-chip muted">{{ randevu.get_durum_display }}</span>
                                 {% endif %}
                             </td>
 
-                            <td class="pe-4">
-                                <div class="btn-group shadow-sm" role="group" style="border-radius: 10px; overflow: hidden;">
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
                                     <form method="post" action="{% url 'durum_guncelle' randevu.id 'geldi' %}" class="d-inline">
                                         {% csrf_token %}
                                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                         <button type="submit"
-                                        class="btn btn-outline-success btn-sm py-2 px-3 {% if randevu.durum == 'geldi' %}active btn-check-active{% endif %}" title="Öğrenci Geldi">
-                                        <i class="bi bi-check-lg"></i>
+                                            class="btn btn-outline-success btn-sm px-2 {% if randevu.durum == 'geldi' %}active{% endif %}"
+                                            title="Geldi">
+                                            <i class="bi bi-check-lg"></i>
                                         </button>
                                     </form>
                                     <form method="post" action="{% url 'durum_guncelle' randevu.id 'gelmedi' %}" class="d-inline">
                                         {% csrf_token %}
                                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                         <button type="submit"
-                                        class="btn btn-outline-danger btn-sm py-2 px-3 {% if randevu.durum == 'gelmedi' %}active btn-check-active{% endif %}" title="Öğrenci Gelmedi">
-                                        <i class="bi bi-x-lg"></i>
+                                            class="btn btn-outline-danger btn-sm px-2 {% if randevu.durum == 'gelmedi' %}active{% endif %}"
+                                            title="Gelmedi">
+                                            <i class="bi bi-x-lg"></i>
                                         </button>
                                     </form>
                                     <form method="post" action="{% url 'durum_guncelle' randevu.id 'onaylandi' %}" class="d-inline">
                                         {% csrf_token %}
                                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                        <button type="submit"
-                                        class="btn btn-outline-secondary btn-sm py-2 px-3" title="Sıfırla">
-                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm px-2" title="Sıfırla">
+                                            <i class="bi bi-arrow-counterclockwise"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -109,10 +98,10 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="5" class="py-5 text-center">
-                                <div class="opacity-25 mb-3" style="font-size: 4rem;"><i class="bi bi-calendar-check"></i></div>
-                                <h4 class="fw-bold text-muted">Bugün için bekleyen randevu bulunmuyor.</h4>
-                                <p class="text-secondary">Laboratuvarlar şu an için sakin görünüyor.</p>
+                            <td colspan="5" class="py-5 text-center text-muted">
+                                <i class="bi bi-calendar-check fs-2 opacity-25 d-block mb-2"></i>
+                                <div class="fw-semibold text-dark small">Bugün için planlanmış randevu yok</div>
+                                <div class="small">Laboratuvarlar bugün sakin görünüyor.</div>
                             </td>
                         </tr>
                         {% endfor %}

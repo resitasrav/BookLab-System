@@ -1,263 +1,353 @@
-/* TURKCE ARAMA: index sayfa stili bolum 1 */
-/* BTÜ Temalı Arka Plan ve Değişkenler */
-    :root {
-        --btu-blue: #003366;
-        --btu-accent: #00a8cc;
+/* TURKCE ARAMA: index sayfa stili, hero, ozel gun banner, yan panel duyurular, lab kartlari */
+
+/* ── Özel Gün Banner ─────────────────────────────────────── */
+.ozel-gun-banner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--bl-border);
+    border-left-width: 4px;
+    background: var(--bl-surface);
+    box-shadow: var(--bl-shadow);
+}
+
+.ozel-gun-banner.tema-bayram {
+    background: #fff5f5;
+    border-color: #fca5a5;
+    border-left-color: #b91c1c;
+}
+
+.ozel-gun-banner.tema-bayram .ozel-gun-ikon {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.ozel-gun-banner.tema-anma {
+    background: #1e293b;
+    border-color: #334155;
+    border-left-color: #cbd5e1;
+    color: #f8fafc;
+}
+
+.ozel-gun-banner.tema-anma .ozel-gun-mesaj,
+.ozel-gun-banner.tema-anma .ozel-gun-etiket {
+    color: #cbd5e1;
+}
+
+.ozel-gun-banner.tema-anma .ozel-gun-ikon {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f1f5f9;
+}
+
+.ozel-gun-banner.tema-kutlama {
+    background: #f0fdfa;
+    border-color: #5eead4;
+    border-left-color: #0f766e;
+}
+
+.ozel-gun-banner.tema-kutlama .ozel-gun-ikon {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.ozel-gun-banner.tema-ozel {
+    background: var(--bl-primary-soft);
+    border-color: var(--bl-primary-border);
+    border-left-color: var(--bl-primary);
+}
+
+.ozel-gun-banner.tema-ozel .ozel-gun-ikon {
+    background: var(--bl-surface);
+    color: var(--bl-primary);
+}
+
+.ozel-gun-ikon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.ozel-gun-etiket {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--bl-ink-muted);
+}
+
+.ozel-gun-baslik {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0.1rem 0 0.2rem;
+}
+
+.ozel-gun-mesaj {
+    font-size: 0.875rem;
+    color: var(--bl-ink-secondary);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* ── Hero Bandı (Tema renkli, net kontrast ve güçlü odak) ── */
+.hero-panel {
+    background: linear-gradient(125deg, var(--bl-hero-start) 0%, var(--bl-hero-end) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 14px;
+    padding: 2rem 2.25rem;
+    color: #ffffff !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+}
+
+.hero-eyebrow {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--bl-nav-accent) !important;
+    margin-bottom: 0.45rem;
+}
+
+.hero-title {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: #ffffff !important;
+    margin-bottom: 0.4rem;
+}
+
+.hero-desc {
+    color: rgba(255, 255, 255, 0.82) !important;
+    font-size: 0.94rem;
+    margin-bottom: 0;
+    max-width: 60ch;
+}
+
+.hero-btn-primary {
+    background: #ffffff !important;
+    color: var(--bl-nav) !important;
+    border: 1px solid #ffffff !important;
+    font-weight: 700;
+}
+
+.hero-btn-primary:hover {
+    background: rgba(255, 255, 255, 0.9) !important;
+    color: var(--bl-nav) !important;
+}
+
+.hero-btn-secondary {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    font-weight: 600;
+}
+
+.hero-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+/* ── Yan Panel Duyuru Kartı (Kompakt, taşmasız, geri açılabilir) ─ */
+.duyuru-sidebar-card {
+    border-top: 3px solid var(--bl-primary) !important;
+    overflow: hidden;
+}
+
+.duyuru-nav-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px !important;
+    border: 1px solid var(--bl-border-strong);
+    background: var(--bl-surface);
+    color: var(--bl-ink-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.duyuru-nav-btn:hover {
+    background: var(--bl-primary-soft);
+    border-color: var(--bl-primary);
+    color: var(--bl-primary);
+}
+
+.duyuru-thumb-wrap {
+    position: relative;
+    display: block;
+    cursor: zoom-in;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--bl-border);
+}
+
+.duyuru-thumb {
+    width: 100%;
+    max-height: 155px;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.22s ease, opacity 0.18s ease;
+}
+
+.duyuru-thumb-wrap:hover .duyuru-thumb {
+    transform: scale(1.02);
+    opacity: 0.94;
+}
+
+.duyuru-zoom-pill {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+}
+
+/* Duyuru Görsel Lightbox (Bootstrap modal üstünde de sorunsuz açılır) */
+.duyuru-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    background: rgba(10, 15, 28, 0.84);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.duyuru-lightbox.acik {
+    display: flex;
+    animation: lbFade 0.16s ease;
+}
+
+@keyframes lbFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.duyuru-lightbox-dialog {
+    position: relative;
+    max-width: min(960px, 94vw);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bl-surface);
+    border: 1px solid var(--bl-border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.duyuru-lightbox-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--bl-border);
+    background: var(--bl-subtle);
+}
+
+.duyuru-lightbox-body {
+    padding: 0.75rem;
+    background: #0b1120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+}
+
+.duyuru-lightbox-body img {
+    max-width: 100%;
+    max-height: 76vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+    display: block;
+}
+
+.duyuru-body-text {
+    font-size: 0.86rem;
+    color: var(--bl-ink-secondary);
+    line-height: 1.55;
+    margin-bottom: 0;
+    word-break: break-word;
+}
+
+.duyuru-archive-item {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--bl-border);
+    border-left: 3px solid var(--bl-primary);
+    border-radius: 10px;
+    background: var(--bl-subtle);
+}
+
+.duyuru-archive-item.okundu {
+    border-left-color: var(--bl-border-strong);
+    opacity: 0.82;
+}
+
+/* ── Lab Kartları ────────────────────────────────────────── */
+.lab-card {
+    border-top: 3px solid var(--bl-primary) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    position: relative;
+}
+
+.lab-card:hover {
+    border-color: var(--bl-primary) !important;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09) !important;
+    transform: translateY(-2px);
+}
+
+.lab-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--bl-primary-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+}
+
+/* ── Yan Panel Özet Kartları ─────────────────────────────── */
+.sidebar-card {
+    padding: 1.25rem;
+    border-radius: 12px;
+}
+
+.next-booking-box {
+    border-radius: 10px;
+    padding: 0.95rem 1rem;
+}
+
+@media (max-width: 768px) {
+    .hero-panel {
+        padding: 1.45rem;
     }
 
-    body {
-        background-image: radial-gradient(circle, rgba(0, 51, 102, 0.03) 1px, transparent 1px);
-        background-size: 30px 30px;
+    .hero-title {
+        font-size: 1.4rem;
     }
-
-    /* ============================================================
-       DUYURU TİMELİNE STİLİ (Modern Tarihli Akış)
-       ============================================================ */
-    .announcement-timeline {
-        position: relative;
-        padding-left: 2rem;
-    }
-
-    .announcement-timeline::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 3px;
-        background: linear-gradient(180deg, var(--btu-accent) 0%, #0056b3 100%);
-        border-radius: 3px;
-    }
-
-    .announcement-item {
-        position: relative;
-        margin-bottom: 1.5rem;
-        padding: 1rem;
-        background: rgba(255, 255, 255, 0.95);
-        border-radius: 12px;
-        border-left: 4px solid var(--btu-accent);
-        backdrop-filter: blur(5px);
-        transition: all 0.3s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    }
-
-    .announcement-item::before {
-        content: '';
-        position: absolute;
-        left: -3.5rem;
-        top: 1.5rem;
-        width: 16px;
-        height: 16px;
-        background: var(--btu-accent);
-        border: 4px solid white;
-        border-radius: 50%;
-        box-shadow: 0 0 0 3px var(--btu-accent);
-        z-index: 2;
-    }
-
-    .announcement-item:hover {
-        transform: translateX(8px);
-        box-shadow: 0 6px 16px rgba(0, 168, 204, 0.2);
-        background: rgba(255, 255, 255, 1);
-    }
-
-    .announcement-date {
-        display: inline-block;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: #fff;
-        background: var(--btu-accent);
-        padding: 4px 10px;
-        border-radius: 20px;
-        margin-bottom: 0.5rem;
-    }
-
-    .announcement-title {
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: #1a1a1a;
-        margin-bottom: 0.5rem;
-    }
-
-    .announcement-content {
-        font-size: 0.85rem;
-        color: #555;
-        line-height: 1.5;
-        margin-bottom: 0.5rem;
-    }
-
-    /* Hero Alanı: Gradyan Geçişli */
-    .hero-section {
-        background: linear-gradient(135deg, var(--btu-blue) 0%, #0056b3 100%);
-        border-radius: 24px;
-        border-bottom: 5px solid var(--btu-accent);
-    }
-
-    /* Lab Kartları */
-    .lab-card {
-        border: none;
-        border-radius: 20px;
-        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .lab-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 22px rgba(0, 51, 102, 0.09) !important;
-    }
-
-    /* Giriş/Kayıt Kartı - Vurgulu */
-    .auth-card {
-        background: linear-gradient(135deg, rgba(0, 51, 102, 0.05) 0%, rgba(0, 168, 204, 0.05) 100%);
-        border: 2px solid var(--btu-accent);
-        border-radius: 20px;
-        transition: all 0.3s ease;
-    }
-
-    .auth-card:hover {
-        box-shadow: 0 8px 20px rgba(0, 168, 204, 0.15);
-        transform: translateY(-4px);
-    }
-
-    /* Giriş/Kayıt Butonları - Daha Büyük ve Vurgulu */
-    .auth-buttons .btn {
-        font-weight: 700;
-        padding: 0.75rem 1.5rem;
-        font-size: 1rem;
-        transition: all 0.3s ease;
-    }
-
-    .auth-buttons .btn-primary {
-        background: linear-gradient(135deg, #0056b3 0%, var(--btu-accent) 100%);
-        border: none;
-    }
-
-    .auth-buttons .btn-primary:hover {
-        transform: scale(1.05);
-        box-shadow: 0 6px 20px rgba(0, 86, 179, 0.3);
-    }
-
-    .auth-buttons .btn-outline-dark {
-        border-width: 2px;
-        color: #1a1a1a;
-    }
-
-    .auth-buttons .btn-outline-dark:hover {
-        transform: scale(1.05);
-        background-color: #eef7f0;
-        border-color: #28a745;
-    }
-
-    /* MOBİL RESPONSIVE - TELEFON */
-    @media (max-width: 768px) {
-        body {
-            background-size: 20px 20px;
-        }
-
-        .hero-section {
-            padding: 2rem !important;
-            border-radius: 16px;
-        }
-
-        .hero-section h1 {
-            font-size: 1.5rem !important;
-        }
-
-        .hero-section .lead {
-            font-size: 0.9rem;
-        }
-
-        .lab-card {
-            border-radius: 15px;
-        }
-
-        .lab-card:hover {
-            transform: translateY(-4px);
-        }
-
-        .card {
-            margin-bottom: 1rem;
-        }
-
-        .btn {
-            font-size: 0.9rem;
-            padding: 0.6rem 1rem;
-        }
-
-        h4 {
-            font-size: 1.1rem;
-        }
-
-        .announcement-timeline {
-            padding-left: 1.5rem;
-        }
-
-        .announcement-item::before {
-            left: -2.8rem;
-            width: 12px;
-            height: 12px;
-        }
-
-        .announcement-item {
-            padding: 0.8rem;
-            font-size: 0.85rem;
-        }
-    }
-
-    @media (max-width: 576px) {
-        .hero-section {
-            padding: 1.5rem !important;
-        }
-
-        .hero-section h1 {
-            font-size: 1.3rem !important;
-        }
-
-        .hero-section .row {
-            flex-direction: column;
-        }
-
-        .card-body {
-            padding: 1rem !important;
-        }
-
-        .badge {
-            font-size: 0.7rem;
-        }
-
-        h5 {
-            font-size: 1rem;
-        }
-
-        h6 {
-            font-size: 0.85rem;
-        }
-
-        .announcement-timeline {
-            padding-left: 1.2rem;
-        }
-
-        .announcement-item::before {
-            left: -2.3rem;
-            width: 10px;
-            height: 10px;
-            box-shadow: none;
-        }
-
-        .announcement-item {
-            margin-bottom: 1rem;
-            padding: 0.7rem;
-        }
-
-        .announcement-date {
-            font-size: 0.65rem;
-            padding: 3px 8px;
-        }
-
-        .announcement-title {
-            font-size: 0.85rem;
-        }
-
-        .announcement-content {
-            font-size: 0.8rem;
-        }
-    }
+}

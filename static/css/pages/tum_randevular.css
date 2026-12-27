@@ -1,73 +1,31 @@
-/* TURKCE ARAMA: tum_randevular sayfa stili bolum 1 */
+/* TURKCE ARAMA: tum_randevular sayfa stili */
 .admin-card {
-        border: none;
-        border-radius: 20px;
-        background: #ffffff;
-        box-shadow: 0 8px 24px rgba(0, 51, 102, 0.06);
-        overflow: hidden;
-    }
+    overflow: hidden;
+}
 
-    .filter-card {
-        background: white;
-        border-radius: 14px;
-        border: 1px solid #edf2f7;
-        box-shadow: 0 3px 10px rgba(0,0,0,0.04);
-    }
+.toplu-islem-bar {
+    background: #0f2942;
+    border-radius: 10px;
+    padding: 10px 16px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
 
-    .table thead th {
-        background-color: var(--btu-dark);
-        color: white;
-        text-transform: uppercase;
-        font-size: 0.72rem;
-        letter-spacing: 0.5px;
-        font-weight: 700;
-        border: none;
-        padding: 14px 12px;
-        white-space: nowrap;
-    }
+.toplu-islem-bar.aktif { display: flex; }
 
-    .badge-status {
-        padding: 5px 12px;
-        border-radius: 50px;
-        font-weight: 600;
-        font-size: 0.65rem;
-        display: inline-block;
-    }
+.cb-row:hover { background: #f8fafc; }
 
-    .toplu-islem-bar {
-        background: linear-gradient(135deg, #003366 0%, #0056b3 100%);
-        border-radius: 12px;
-        padding: 12px 20px;
-        display: none;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    .toplu-islem-bar.aktif { display: flex; }
-
-    .toplu-islem-bar select {
-        border: none;
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-weight: 600;
-        font-size: 0.85rem;
-    }
-
-    .cb-row { cursor: pointer; }
-    .cb-row:hover { background: rgba(0,168,204,0.04); }
-
-    /* Satir ici hizli islem butonlari (geldi/gelmedi/iptal) - kompakt */
-    .satir-islem .btn {
-        width: 34px;
-        height: 32px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 8px;
-        line-height: 1;
-    }
-    .satir-islem form { margin: 0; }
+.satir-islem .btn {
+    width: 32px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    line-height: 1;
+}
 
     @media (max-width: 992px) {
         .admin-card { border-radius: 12px; }

@@ -5,122 +5,196 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BookLab| Laboratuvar Rezervasyon Sistemi</title>
-    <link rel="shortcut icon" href="{% static 'vendor/adminlte/img/AdminLTELogo.png' %}" />
+    <title>{% block title %}BookLab — Laboratuvar Rezervasyon Sistemi{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2942'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%237dd3fc' font-family='sans-serif' font-size='30' font-weight='700'%3EBL%3C/text%3E%3C/svg%3E" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" href="{% static 'css/booklab-base.css' %}">
-
     <link rel="stylesheet" href="{% static 'css/booklab-corporate.css' %}">
+    <link rel="stylesheet" href="{% static 'css/booklab-themes.css' %}">
     {% block extra_css %}{% endblock %}
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('booklab_theme');
+                var valid = ['navy', 'crimson', 'emerald', 'amber', 'obsidian', 'forest-dark'];
+                if (saved && valid.indexOf(saved) !== -1) {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'navy');
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 
 <body>
-
-    <nav class="navbar navbar-expand-lg navbar-dark shadow-lg sticky-top">
+    {% with cur_url=request.resolver_match.url_name %}
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top booklab-nav">
         <div class="container">
-            <div class="d-flex align-items-center">
-                <a class="home-link" href="{% url 'anasayfa' %}" title="Ana Sayfa">
-                    <i class="bi bi-house-door-fill"></i>
-                </a>
-                <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'anasayfa' %}">
-                    <i class="bi bi-mortarboard-fill me-2 text-info"></i>
-                    <span>BookLab <span class="fw-light d-none d-sm-inline">Laboratuvar Rezervasyon
-                            Sistemi</span></span>
-                </a>
-            </div>
+            <a class="booklab-brand" href="{% url 'anasayfa' %}">
+                <span class="booklab-brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+                <span>BookLab</span>
+                <span class="booklab-brand-sub d-none d-md-inline">Laboratuvar Sistemi</span>
+            </a>
 
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Menüyü aç">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-center">
-
-                    <!-- İSTATİSTİKLER BUTONU (SADECE GİRİŞ YAPMIŞ KULLANICILAR) -->
-                    {% if user.is_authenticated %}
-                    <li class="nav-item me-lg-2">
-                        <a href="{% url 'istatistikler' %}"
-                            class="btn btn-sm btn-outline-light text-white fw-bold rounded-pill px-3 w-100 mb-2 mb-lg-0"
-                            title="Sistem İstatistikleri">
-                            <i class="bi bi-graph-up me-1"></i> <span class="d-none d-lg-inline">İstatistikler</span>
-                        </a>
-                    </li>
-                    {% endif %}
-
-                    {% if user.is_authenticated %}
-                    <li class="nav-item me-lg-2 mb-2 mb-lg-0">
-                        <a href="{% url 'randevularim' %}" class="nav-profile-container d-flex align-items-center justify-content-center" title="Profil & Randevularım">
-                            {% if user.profil.resim %}
-                            <img src="{{ user.profil.resim.url }}" alt="Profil"
-                                class="rounded-circle nav-profile-img me-2"
-                                style="width: 26px; height: 26px; object-fit: cover;">
-                            {% else %}
-                            <div class="rounded-circle bg-info d-flex align-items-center justify-content-center me-2 shadow-sm"
-                                style="width: 26px; height: 26px;">
-                                <i class="bi bi-person-fill text-white small"></i>
-                            </div>
-                            {% endif %}
-                            <span class="nav-profile-name">{{ user.username }}</span>
-                        </a>
-                    </li>{% endif %}
-
-                    {% if user.is_authenticated %}
-
-                    {% if user.is_staff %}
+                {% if user.is_authenticated %}
+                <ul class="navbar-nav ms-lg-4 me-auto align-items-lg-center gap-lg-1">
                     <li class="nav-item">
-                        <a href="{% url 'egitmen_paneli' %}"
-                            class="btn btn-sm btn-info text-white fw-bold me-lg-2 rounded-pill shadow-sm px-3 w-100 mb-2 mb-lg-0">
-                            <i class="bi bi-shield-lock-fill me-1"></i> YÖNETİM
+                        <a href="{% url 'anasayfa' %}" class="nav-link-item {% if cur_url == 'anasayfa' %}active{% endif %}">
+                            <i class="bi bi-grid"></i> Laboratuvarlar
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="/admin/"
-                            class="btn btn-sm btn-dark text-white fw-bold me-lg-4 rounded-pill shadow-sm px-3 w-100">
-                            <i class="bi bi-gear-fill me-1"></i> ADMİN
+                        <a href="{% url 'genel_takvim' %}" class="nav-link-item {% if cur_url == 'genel_takvim' %}active{% endif %}">
+                            <i class="bi bi-calendar3"></i> Takvim
                         </a>
                     </li>
-                    {% endif %}
-
                     <li class="nav-item">
-                        <form action="{% url 'cikis' %}" method="post" id="logout-form" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="logout-btn" title="Güvenli Çıkış">
-                                <i class="bi bi-power"></i>
+                        <a href="{% url 'toplu_randevu' %}" class="nav-link-item {% if cur_url == 'toplu_randevu' %}active{% endif %}">
+                            <i class="bi bi-calendar-plus"></i> Toplu Randevu
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'istatistikler' %}" class="nav-link-item {% if cur_url == 'istatistikler' %}active{% endif %}">
+                            <i class="bi bi-bar-chart-line"></i> İstatistikler
+                        </a>
+                    </li>
+                </ul>
+                {% endif %}
+
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                    <!-- KİŞİSEL TEMA SEÇİCİ -->
+                    <li class="nav-item dropdown">
+                        <button type="button"
+                                class="theme-trigger-btn dropdown-toggle"
+                                id="themeMenuBtn"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                title="Görünüm Teması">
+                            <span class="theme-active-dot"></span>
+                            <i class="bi bi-palette"></i>
+                            <span class="d-lg-none d-xl-inline">Tema</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end theme-dropdown-menu" aria-labelledby="themeMenuBtn">
+                            <div class="theme-dropdown-label">Açık Temalar</div>
+                            <button type="button" class="theme-option-btn" data-set-theme="navy">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="theme-swatch-pair"><span style="background:#0f2942"></span><span style="background:#0f766e"></span></span>
+                                    <span>Lacivert Kurumsal</span>
+                                </span>
+                                <i class="bi bi-check2 theme-check d-none"></i>
                             </button>
-                        </form>
+                            <button type="button" class="theme-option-btn" data-set-theme="crimson">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="theme-swatch-pair"><span style="background:#4c111e"></span><span style="background:#9f1239"></span></span>
+                                    <span>Bordo Kırmızı</span>
+                                </span>
+                                <i class="bi bi-check2 theme-check d-none"></i>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-set-theme="emerald">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="theme-swatch-pair"><span style="background:#0d3328"></span><span style="background:#15614b"></span></span>
+                                    <span>Orman Yeşili</span>
+                                </span>
+                                <i class="bi bi-check2 theme-check d-none"></i>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-set-theme="amber">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="theme-swatch-pair"><span style="background:#29211b"></span><span style="background:#9a4e1c"></span></span>
+                                    <span>Kehribar Toprak</span>
+                                </span>
+                                <i class="bi bi-check2 theme-check d-none"></i>
+                            </button>
+
+                            <hr class="my-2 opacity-25">
+                            <div class="theme-dropdown-label">Koyu Temalar</div>
+                            <button type="button" class="theme-option-btn" data-set-theme="obsidian">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="theme-swatch-pair"><span style="background:#0b1120"></span><span style="background:#3b82f6"></span></span>
+                                    <span>Koyu Gece</span>
+                                </span>
+                                <i class="bi bi-check2 theme-check d-none"></i>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-set-theme="forest-dark">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="theme-swatch-pair"><span style="background:#081714"></span><span style="background:#10b981"></span></span>
+                                    <span>Koyu Zümrüt</span>
+                                </span>
+                                <i class="bi bi-check2 theme-check d-none"></i>
+                            </button>
+                        </div>
                     </li>
 
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff %}
+                        <li class="nav-item">
+                            <a href="{% url 'egitmen_paneli' %}" class="nav-staff-btn primary">
+                                <i class="bi bi-speedometer2"></i> Yönetim
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/admin/" class="nav-staff-btn subtle">
+                                <i class="bi bi-sliders"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        <li class="nav-item">
+                            <a href="{% url 'randevularim' %}" class="nav-profile-container" title="Profil ve Randevularım">
+                                {% if user.profil.resim %}
+                                <img src="{{ user.profil.resim.url }}" alt="Profil" class="nav-profile-img">
+                                {% else %}
+                                <span class="nav-profile-fallback">
+                                    {{ user.first_name|default:user.username|slice:":1"|upper }}
+                                </span>
+                                {% endif %}
+                                <span class="nav-profile-name">{{ user.username }}</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <form action="{% url 'cikis' %}" method="post" id="logout-form" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="logout-btn" title="Çıkış Yap" aria-label="Çıkış Yap">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    <span class="d-lg-none small fw-semibold">Çıkış Yap</span>
+                                </button>
+                            </form>
+                        </li>
                     {% else %}
-                    <li class="nav-item">
-                        <a href="{% url 'giris' %}"
-                            class="btn btn-sm px-4 me-lg-2 rounded-pill text-white fw-bold border border-white-50 w-100 mb-2 mb-lg-0">Giriş
-                            Yap</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{% url 'kayit' %}"
-                            class="btn btn-sm btn-info text-white px-4 rounded-pill shadow-sm fw-bold w-100">Kayıt
-                            Ol</a>
-                    </li>
+                        <li class="nav-item">
+                            <a href="{% url 'giris' %}" class="nav-staff-btn subtle px-3">Giriş Yap</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'kayit' %}" class="nav-staff-btn primary px-3">Kayıt Ol</a>
+                        </li>
                     {% endif %}
                 </ul>
             </div>
         </div>
     </nav>
+    {% endwith %}
 
     <main class="container mt-4 mb-5">
         {% if messages %}
         <div class="row justify-content-center">
-            <div class="col-md-11">
+            <div class="col-12">
                 {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm mb-4"
-                    style="border-radius: 12px; border-left: 6px solid;">
-                    <i
-                        class="bi {% if message.tags == 'success' %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} me-2"></i>
-                    <span class="fw-medium">{{ message }}</span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show booklab-alert mb-3" role="alert">
+                    <i class="bi {% if 'success' in message.tags %}bi-check-circle-fill{% elif 'warning' in message.tags %}bi-exclamation-triangle-fill{% elif 'danger' in message.tags or 'error' in message.tags %}bi-x-circle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>
+                    <span>{{ message }}</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
                 {% endfor %}
             </div>
@@ -129,69 +203,87 @@
 
         {% block icerik %}{% endblock %}
     </main>
-    <footer class="mt-auto py-4 border-top border-secondary border-opacity-25" style="background-color: rgba(0,0,0,0.25);">
+
+    <footer class="mt-auto booklab-footer">
         <div class="container">
-            <div class="row align-items-center justify-content-between flex-column-reverse flex-md-row gap-3 gap-md-0 text-center text-md-start">
-                
-                <!-- Sol Taraf: Telif Hakkı ve Sorun Bildir -->
-                <div class="col-md-5">
-                    <div class="d-flex flex-column flex-md-row align-items-center gap-2 gap-md-4">
-                        <div>
-                            <p class="mb-0 fw-semibold text-white opacity-100" style="font-size: 0.95rem;">BookLab Rezervasyon</p>
-                            <small class="text-white opacity-75">&copy; {% now "Y" %} Tüm hakları saklıdır.</small>
-                        </div>
-                        <div class="border-start border-secondary d-none d-md-block" style="height: 30px;"></div>
-                        <button type="button" class="btn btn-link text-white text-decoration-none p-0 small hover-opacity-100 transition-all opacity-75"
-                            data-bs-toggle="modal" data-bs-target="#sorunBildirModal" style="font-size: 0.85rem;">
-                            <i class="bi bi-bug me-1 text-warning"></i>Sorun Bildir
-                        </button>
-                    </div>
+            <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+                    <span class="fw-semibold text-dark">BookLab</span>
+                    <span class="text-muted">&copy; {% now "Y" %}</span>
+                    {% if user.is_authenticated %}
+                    <span class="footer-divider d-none d-sm-inline-block"></span>
+                    <button type="button" class="btn btn-link text-secondary text-decoration-none p-0 small fw-medium"
+                        data-bs-toggle="modal" data-bs-target="#sorunBildirModal">
+                        <i class="bi bi-flag me-1"></i>Sorun Bildir
+                    </button>
+                    {% endif %}
                 </div>
 
-                <!-- Sağ Taraf: Geliştirici İmzası -->
-                <div class="col-md-7 text-md-end">
-                    <div class="d-inline-flex flex-column flex-md-row align-items-center justify-content-end bg-dark bg-opacity-50 rounded-pill px-4 py-2 border border-secondary border-opacity-25" style="backdrop-filter: blur(4px);">
-                        <span class="text-white-50 small me-md-2 mb-1 mb-md-0" style="font-size: 0.8rem; letter-spacing: 0.5px;">Developed & Designed by</span>
-                        <a href="https://linkedin.com/in/resitasrav" target="_blank" 
-                           class="text-decoration-none text-white d-flex align-items-center gap-2 hover-opacity-100" style="transition: all 0.3s ease;">
-                            <span class="fw-bold" style="font-size: 0.9rem; letter-spacing: 0.5px;">Reşit ASRAV</span>
-                            <i class="bi bi-linkedin text-primary" style="font-size: 0.95rem;"></i>
-                        </a>
-                    </div>
+                <div class="text-muted small">
+                    Geliştiren:
+                    <a href="https://linkedin.com/in/resitasrav" target="_blank" rel="noopener noreferrer" class="ms-1">
+                        Reşit Asrav <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 0.72rem;"></i>
+                    </a>
                 </div>
-
             </div>
         </div>
     </footer>
 
+    {% if user.is_authenticated %}
     <div class="modal fade" id="sorunBildirModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-                <div class="modal-header bg-dark text-white"
-                    style="border-radius: 20px 20px 0 0; border-bottom: 3px solid var(--btu-accent);">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-megaphone me-2"></i>Yöneticiye Sorun Bildir</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Kapat"></button>
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold fs-6"><i class="bi bi-flag me-2 text-primary"></i>Yöneticiye Sorun Bildir</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <form action="{% url 'ariza_bildir_genel' %}" method="POST">
                     {% csrf_token %}
-                    <div class="modal-body p-4 text-dark">
+                    <div class="modal-body p-4">
+                        <label class="form-label small fw-semibold text-secondary mb-2">Karşılaştığınız teknik veya sistem sorununu kısaca açıklayın</label>
                         <textarea name="aciklama" class="form-control" rows="4"
-                            placeholder="Hata detaylarını buraya yazınız..." required></textarea>
+                            placeholder="Örn: Takvim ekranında şu tarih görünmüyor..." required></textarea>
                     </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-light rounded-pill px-4"
-                            data-bs-dismiss="modal">Vazgeç</button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm"
-                            style="background-color: var(--btu-dark); border: none;">Gönder</button>
+                    <div class="modal-footer border-top bg-light">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-4">Bildirimi Gönder</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+    {% endif %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
 
+            function syncThemeUI(theme) {
+                document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+                    var isActive = btn.getAttribute('data-set-theme') === theme;
+                    btn.classList.toggle('active', isActive);
+                    var chk = btn.querySelector('.theme-check');
+                    if (chk) chk.classList.toggle('d-none', !isActive);
+                });
+            }
+
+            var current = document.documentElement.getAttribute('data-theme') || 'navy';
+            syncThemeUI(current);
+
+            document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var nextTheme = btn.getAttribute('data-set-theme');
+                    document.documentElement.setAttribute('data-theme', nextTheme);
+                    try { localStorage.setItem('booklab_theme', nextTheme); } catch (e) {}
+                    syncThemeUI(nextTheme);
+                    window.dispatchEvent(new CustomEvent('booklab-theme-change', { detail: nextTheme }));
+                });
+            });
+        });
+    </script>
 </body>
 
 </html>

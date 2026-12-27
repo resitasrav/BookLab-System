@@ -5,99 +5,99 @@
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container mt-2 mb-5">
-    <div class="lab-header-box mb-5 d-flex justify-content-between align-items-center flex-wrap gap-3">
+<div class="pb-4">
+    <div class="lab-header-box mb-4 d-flex justify-content-between align-items-start align-items-md-center flex-wrap gap-3">
         <div>
             <nav aria-label="breadcrumb">
-                <ol class="breadcrumb mb-2" style="font-size: 0.85rem;">
-                    <li class="breadcrumb-item"><a href="{% url 'anasayfa' %}" class="text-decoration-none text-muted">Ana Sayfa</a></li>
-                    <li class="breadcrumb-item active text-primary fw-bold" aria-current="page">Laboratuvar Detayı</li>
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a href="{% url 'anasayfa' %}" class="text-decoration-none text-muted">Laboratuvarlar</a></li>
+                    <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">{{ lab.isim }}</li>
                 </ol>
             </nav>
-            <h2 class="text-primary fw-bold mb-1">
-                <i class="bi bi-building-fill me-2 text-info"></i> {{ lab.isim }}
-            </h2>
-            <p class="text-muted mb-0 lead fs-6"><i class="bi bi-info-circle me-1"></i> {{ lab.aciklama|default:"Laboratuvar detay bilgisi girilmemiş." }}</p>
+            <h2 class="page-heading">{{ lab.isim }}</h2>
+            <p class="page-subheading">{{ lab.aciklama|default:"Bu laboratuvar için henüz açıklama girilmemiş." }}</p>
         </div>
 
         <div class="d-flex gap-2 flex-wrap">
-            <a href="{% url 'toplu_randevu' %}" class="btn btn-success rounded-pill px-4 py-2 shadow-sm fw-bold border-0">
-                <i class="bi bi-calendar-plus me-2"></i>Toplu Randevu Al
+            <a href="{% url 'toplu_randevu' %}?lab={{ lab.id }}" class="btn btn-success px-3">
+                <i class="bi bi-calendar-plus me-1"></i> Toplu Randevu
             </a>
-            <a href="{% url 'lab_takvim' lab.id %}" class="btn btn-warning rounded-pill px-4 py-2 shadow-sm fw-bold border-0 text-dark">
-                <i class="bi bi-calendar3 me-2"></i>Laboratuvar Programı
+            <a href="{% url 'lab_takvim' lab.id %}" class="btn btn-outline-primary px-3">
+                <i class="bi bi-calendar3 me-1"></i> Laboratuvar Takvimi
             </a>
         </div>
     </div>
 
-    <div class="d-flex align-items-center mb-4">
-        <h4 class="fw-bold text-dark mb-0"><i class="bi bi-cpu-fill me-2 text-primary"></i>Mevcut Cihazlar</h4>
-        <div class="ms-3 flex-grow-1 border-bottom opacity-50"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-dark mb-0">Cihazlar</h5>
+        <span class="text-muted small">{{ cihazlar|length }} kayıtlı cihaz</span>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-3">
         {% for cihaz in cihazlar %}
         <div class="col-md-6 col-lg-4">
             <div class="card h-100 device-card">
+                {% if cihaz.resim %}
+                <img src="{{ cihaz.resim.url }}" alt="{{ cihaz.isim }}" class="device-thumb">
+                {% endif %}
                 <div class="card-body d-flex flex-column p-4">
-                    
-                    <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <div>
-                            <h5 class="fw-bold text-dark mb-1">{{ cihaz.isim }}</h5>
-                            <small class="text-muted"><i class="bi bi-tag-fill me-1"></i>ID: #{{ cihaz.id }}</small>
+                            <h5 class="fw-bold text-dark fs-6 mb-1">{{ cihaz.isim }}</h5>
+                            <div class="text-muted small tabular-nums">
+                                Bugün {{ cihaz.bugun_randevu_sayisi }} randevu
+                            </div>
                         </div>
-                        {% if cihaz.aktif_mi %}
-                        <span class="badge bg-success-subtle text-success border border-success px-3 rounded-pill">
-                            <span class="status-dot status-online"></span>Müsait
+
+                        {% if not cihaz.aktif_mi %}
+                        <span class="status-chip danger">
+                            <span class="status-dot offline"></span> Bakımda
+                        </span>
+                        {% elif cihaz.su_an_kullanimda %}
+                        <span class="status-chip pending">
+                            <span class="status-dot busy"></span> Kullanımda
                         </span>
                         {% else %}
-                        <span class="badge bg-danger-subtle text-danger border border-danger px-3 rounded-pill">
-                            <span class="status-dot status-offline"></span>Arızalı
+                        <span class="status-chip done">
+                            <span class="status-dot online"></span> Müsait
                         </span>
                         {% endif %}
                     </div>
 
-                    <p class="card-text text-secondary small flex-grow-1">
-                        {{ cihaz.aciklama|default:"Bu cihaz için henüz teknik özellikler ve kullanım kılavuzu detayı girilmemiş." }}
+                    <p class="text-secondary small flex-grow-1 mb-4" style="line-height: 1.55;">
+                        {{ cihaz.aciklama|default:"Cihaz için teknik açıklama henüz eklenmemiş." }}
                     </p>
 
-                    <div class="mt-4 pt-3 border-top d-flex gap-2">
+                    <div class="pt-3 border-top d-flex gap-2">
                         {% if cihaz.aktif_mi %}
-                        <a href="{% url 'randevu_al' cihaz.id %}" class="btn btn-randevu flex-grow-1 py-2">
-                            Randevu Al <i class="bi bi-chevron-right ms-1"></i>
+                        <a href="{% url 'randevu_al' cihaz.id %}" class="btn btn-randevu flex-grow-1">
+                            Randevu Al <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                         {% else %}
-                        <button class="btn btn-light text-muted border flex-grow-1 py-2" disabled style="cursor: not-allowed;">
-                            <i class="bi bi-slash-circle me-1"></i>Kullanım Dışı
+                        <button class="btn btn-light text-muted border flex-grow-1" disabled>
+                            Kullanım Dışı
                         </button>
                         {% endif %}
 
-                        <a href="{% url 'ariza_bildir' cihaz.id %}" 
-                           class="btn btn-outline-danger px-3" 
-                           title="Sorun Bildir"
+                        <a href="{% url 'ariza_bildir' cihaz.id %}"
+                           class="btn btn-outline-danger px-3"
+                           title="Bu cihaz için arıza bildir"
                            data-bs-toggle="tooltip">
-                            <i class="bi bi-tools"></i>
+                            <i class="bi bi-wrench"></i>
                         </a>
                     </div>
                 </div>
             </div>
         </div>
         {% empty %}
-        <div class="col-12 text-center py-5">
-            <div class="bg-light d-inline-block p-4 rounded-circle mb-3">
-                <i class="bi bi-search display-4 text-muted"></i>
+        <div class="col-12">
+            <div class="card p-5 text-center text-muted">
+                <i class="bi bi-pc-display fs-2 mb-2 opacity-50"></i>
+                <h6 class="fw-bold text-dark">Henüz Cihaz Tanımlanmamış</h6>
+                <p class="small mb-0">Bu laboratuvarda randevuya açık cihaz bulunmuyor.</p>
             </div>
-            <h5 class="text-muted fw-bold">Henüz Cihaz Tanımlanmamış</h5>
-            <p class="text-muted">Bu laboratuvarda şu an randevu alabileceğiniz aktif bir cihaz bulunmuyor.</p>
         </div>
         {% endfor %}
-    </div>
-
-    <div class="mt-5 text-center">
-        <a href="{% url 'anasayfa' %}" class="btn btn-link text-decoration-none text-primary fw-bold">
-            <i class="bi bi-arrow-left-circle-fill me-2"></i> Tüm Laboratuvarlara Geri Dön
-        </a>
     </div>
 </div>
 {% endblock %}

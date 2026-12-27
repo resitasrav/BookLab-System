@@ -7,23 +7,53 @@
 {% block icerik %}
 <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
 
-<div class="container-fluid mt-2 mb-5 px-lg-5">
-    <div class="row mb-4 align-items-center">
-        <div class="col-md-8">
-            <h2 class="fw-bold text-primary mb-1">
-                <i class="bi bi-calendar-range-fill me-2 text-info"></i>Genel Labratuvar Takvimi
-            </h2>
-            <p class="text-muted small ps-4"> Saatleri görmek için etkinliğe tıklayın.</p>
+<div class="pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="page-heading">Genel Laboratuvar Takvimi</h2>
+            <p class="page-subheading">Etkinliğe tıklayarak detayları görebilir, boş bir gün veya saat seçerek randevu oluşturabilirsiniz.</p>
         </div>
-        <div class="col-md-4 text-md-end">
-            <a href="{% url 'randevularim' %}" class="btn btn-primary rounded-pill px-4 shadow-sm">
-                <i class="bi bi-person-badge me-2"></i>Randevularım
+        <div class="d-flex gap-2">
+            <a href="{% url 'toplu_randevu' %}" class="btn btn-primary btn-sm px-3">
+                <i class="bi bi-calendar-plus me-1"></i> Toplu Randevu
+            </a>
+            <a href="{% url 'randevularim' %}" class="btn btn-outline-primary btn-sm px-3">
+                Randevularım
             </a>
         </div>
     </div>
 
+    <!-- FİLTRELER -->
+    <div class="card filter-card mb-3 p-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-4 col-sm-6">
+                <label for="filterLab" class="form-label small fw-semibold text-secondary mb-1">Laboratuvar</label>
+                <select id="filterLab" class="form-select form-select-sm">
+                    <option value="">Tüm laboratuvarlar</option>
+                    {% for lab in labs %}
+                    <option value="{{ lab.id }}">{{ lab.isim }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label for="filterDurum" class="form-label small fw-semibold text-secondary mb-1">Durum</label>
+                <select id="filterDurum" class="form-select form-select-sm">
+                    <option value="">Tüm aktif durumlar</option>
+                    <option value="onaylandi">Onaylandı</option>
+                    <option value="geldi">Geldi (Tamamlandı)</option>
+                    <option value="onay_bekleniyor">Onay Bekleniyor</option>
+                </select>
+            </div>
+            <div class="col-md-5 col-12 d-flex align-items-end justify-content-md-end gap-3 pt-2 pt-md-4 small text-muted">
+                <span><span class="status-dot" style="background:#1e4d7b;"></span> Onaylandı</span>
+                <span><span class="status-dot" style="background:#0f766e;"></span> Geldi</span>
+                <span><span class="status-dot" style="background:#b7791f;"></span> Bekliyor</span>
+            </div>
+        </div>
+    </div>
+
     <div class="card calendar-card">
-        <div class="card-body">
+        <div class="card-body p-3">
             <div id='calendar'></div>
         </div>
     </div>
@@ -32,140 +62,184 @@
 {{ cihazlar_json|json_script:"cihaz-data" }}
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        var calendarEl = document.getElementById('calendar');
-        var devices = JSON.parse(document.getElementById('cihaz-data').textContent);
+document.addEventListener('DOMContentLoaded', function () {
+    const calendarEl = document.getElementById('calendar');
+    const devices = JSON.parse(document.getElementById('cihaz-data').textContent);
+    const filterLab = document.getElementById('filterLab');
+    const filterDurum = document.getElementById('filterDurum');
 
-        var calendar = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'dayGridMonth',
-            locale: 'tr',
-            firstDay: 1,
-            dayMaxEvents: 4, // Bir hücrede en fazla 4 satır göster, fazlasını gizle
-            displayEventTime: false, // Hücre içindeki o taşmaya sebep olan saatleri gizler
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title',
-                right: 'dayGridMonth,timeGridWeek,timeGridDay'
-            },
-            buttonText: { today: 'Bugün', month: 'Ay', week: 'Hafta', day: 'Gün' },
-            events: '/api/tum-randevular/',
-            
-            // Etkinlik İçeriği Özelleştirme (Taşmayı önleyen yapı)
-            eventContent: function(arg) {
-                let icon = "⚪";
-                let status = arg.event.extendedProps.durum || "";
-                
-                if (status.includes("Onaylandı")) icon = "✅";
-                else if (status.includes("Bekliyor")) icon = "⏳";
-                else if (status.includes("Geldi")) icon = "🟦";
-                else if (status.includes("Gelmedi")) icon = "🟥";
-                else if (status.includes("İptal")) icon = "❌";
+    function bugunIso() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
 
-                let container = document.createElement('div');
-                container.className = 'custom-event-node';
-                container.innerHTML = `<span class="event-icon">${icon}</span><span class="fw-bold">${arg.event.title}</span>`;
-                return { domNodes: [container] };
-            },
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'tr',
+        firstDay: 1,
+        selectable: true,
+        dayMaxEvents: 4,
+        moreLinkText: 'daha',
+        displayEventTime: false,
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        buttonText: { today: 'Bugün', month: 'Ay', week: 'Hafta', day: 'Gün' },
+        events: function (info, successCallback, failureCallback) {
+            const params = new URLSearchParams({
+                start: info.startStr.slice(0, 10),
+                end: info.endStr.slice(0, 10)
+            });
+            if (filterLab.value) params.set('lab', filterLab.value);
+            if (filterDurum.value) params.set('durum', filterDurum.value);
 
-            // Boş güne tıklayınca randevu sayfasına yönlendirme
-            select: function(info) {
-                var modal = new bootstrap.Modal(document.getElementById('selectModal'));
-                var deviceOptions = '<option value="">Cihaz Seçiniz...</option>';
-                devices.forEach(function(d) {
-                    deviceOptions += `<option value="${d.id}">${d.isim}</option>`;
-                });
-                document.getElementById('selectDevice').innerHTML = deviceOptions;
-                document.getElementById('selectDate').value = info.startStr;
-                modal.show();
-            },
+            fetch('/api/tum-randevular/?' + params.toString())
+                .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(successCallback)
+                .catch(failureCallback);
+        },
 
-            // Etkinliğe tıklayınca saati ve detayı gösteren modal
-            eventClick: function(info) {
-                var props = info.event.extendedProps;
-                let startTime = info.event.start.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-                let endTime = info.event.end ? info.event.end.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+        eventContent: function (arg) {
+            const container = document.createElement('div');
+            container.className = 'custom-event-node px-1 text-truncate';
+            const text = document.createElement('span');
+            text.className = 'fw-semibold';
+            text.textContent = arg.event.title;
+            container.appendChild(text);
+            return { domNodes: [container] };
+        },
 
-                document.getElementById('mcTitle').innerText = info.event.title;
-                document.getElementById('mcSaat').innerText = `${startTime} - ${endTime}`;
-                document.getElementById('mcLab').innerText = props.lab_adi || 'BTÜ Lab';
-                document.getElementById('mcKullanici').innerText = props.kullanici;
-                document.getElementById('mcDurum').innerText = props.durum;
-                
-                var durumBadge = document.getElementById('mcDurum');
-                durumBadge.className = 'badge rounded-pill px-3 py-2'; 
-                
-                if(props.durum.includes('Onaylandı') || props.durum.includes('Geldi')) durumBadge.classList.add('bg-success');
-                else if(props.durum.includes('Bekliyor')) durumBadge.classList.add('bg-warning', 'text-dark');
-                else durumBadge.classList.add('bg-danger');
-
-                new bootstrap.Modal(document.getElementById('eventModal')).show();
+        select: function (info) {
+            const secilenTarih = info.startStr.slice(0, 10);
+            if (secilenTarih < bugunIso()) {
+                calendar.unselect();
+                return;
             }
-        });
+            const saatMatch = info.startStr.match(/T(\d{2}:\d{2})/);
+            const secilenSaat = saatMatch ? saatMatch[1] : '';
 
-        calendar.render();
+            const labId = filterLab.value ? Number(filterLab.value) : null;
+            const uygunCihazlar = labId ? devices.filter(d => d.lab_id === labId) : devices;
+
+            const selectEl = document.getElementById('selectDevice');
+            selectEl.innerHTML = '';
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Cihaz seçiniz...';
+            selectEl.appendChild(placeholder);
+            uygunCihazlar.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.isim;
+                selectEl.appendChild(opt);
+            });
+
+            document.getElementById('selectDate').value = secilenTarih;
+            document.getElementById('selectTime').value = secilenSaat;
+            new bootstrap.Modal(document.getElementById('selectModal')).show();
+        },
+
+        eventClick: function (info) {
+            const props = info.event.extendedProps;
+            const startTime = info.event.start.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            const endTime = info.event.end ? info.event.end.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+
+            document.getElementById('mcTitle').textContent = props.cihaz_isim || info.event.title;
+            document.getElementById('mcSaat').textContent = `${startTime} - ${endTime}`;
+            document.getElementById('mcLab').textContent = props.lab_adi || '-';
+            document.getElementById('mcKullanici').textContent = props.kullanici || '-';
+
+            const durumBadge = document.getElementById('mcDurum');
+            durumBadge.textContent = props.durum || '-';
+            durumBadge.className = 'status-chip';
+            if (props.durum_kod === 'geldi') durumBadge.classList.add('done');
+            else if (props.durum_kod === 'onaylandi') durumBadge.classList.add('approved');
+            else if (props.durum_kod === 'onay_bekleniyor') durumBadge.classList.add('pending');
+            else durumBadge.classList.add('muted');
+
+            new bootstrap.Modal(document.getElementById('eventModal')).show();
+        }
     });
 
-    function randevuyaGit() {
-        var devId = document.getElementById('selectDevice').value;
-        var date = document.getElementById('selectDate').value;
-        if (!devId) { alert("Lütfen bir cihaz seçin!"); return; }
-        window.location.href = `/cihaz/${devId}/?tarih=${date}`;
+    calendar.render();
+    filterLab.addEventListener('change', () => calendar.refetchEvents());
+    filterDurum.addEventListener('change', () => calendar.refetchEvents());
+});
+
+function randevuyaGit() {
+    const devId = document.getElementById('selectDevice').value;
+    const date = document.getElementById('selectDate').value;
+    const saat = document.getElementById('selectTime').value;
+    if (!devId) {
+        document.getElementById('selectDevice').focus();
+        return;
     }
+    const params = new URLSearchParams({ tarih: date });
+    if (saat) params.set('saat', saat);
+    window.location.href = `/cihaz/${devId}/?${params.toString()}`;
+}
 </script>
 
-<div class="modal fade" id="selectModal" tabindex="-1">
+<div class="modal fade" id="selectModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header bg-primary text-white py-3">
-                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>Yeni Randevu</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6">Yeni Randevu Oluştur</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Cihaz Seçimi</label>
-                    <select id="selectDevice" class="form-select border-2"></select>
+                    <label for="selectDevice" class="form-label small fw-semibold">Cihaz</label>
+                    <select id="selectDevice" class="form-select"></select>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label fw-bold text-muted small">Tarih</label>
-                    <input id="selectDate" class="form-control bg-light border-0" readonly>
+                <div class="row g-2">
+                    <div class="col-7">
+                        <label for="selectDate" class="form-label small fw-semibold text-muted">Seçilen Tarih</label>
+                        <input id="selectDate" class="form-control bg-light tabular-nums" readonly>
+                    </div>
+                    <div class="col-5">
+                        <label for="selectTime" class="form-label small fw-semibold text-muted">Saat (opsiyonel)</label>
+                        <input id="selectTime" class="form-control bg-light tabular-nums" placeholder="Tümü" readonly>
+                    </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 p-4 pt-0">
-                <button onclick="randevuyaGit()" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold">Devam Et</button>
+            <div class="modal-footer border-top bg-light">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" onclick="randevuyaGit()" class="btn btn-primary btn-sm px-4">Randevu Formuna Git</button>
             </div>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="eventModal" tabindex="-1">
+<div class="modal fade" id="eventModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header bg-light border-0 py-3">
-                <h5 class="modal-title fw-bold text-primary" id="mcTitle">Cihaz Detayı</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6" id="mcTitle">Randevu Detayı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
-            <div class="modal-body p-0 text-center">
-                <div class="py-4 bg-primary-subtle">
-                    <h2 id="mcSaat" class="fw-bold text-primary mb-0"></h2>
-                    <small class="text-muted">Randevu Zaman Aralığı</small>
+            <div class="modal-body p-4">
+                <div class="p-3 rounded bg-light border text-center mb-3">
+                    <div class="small text-muted">Randevu Zaman Aralığı</div>
+                    <div id="mcSaat" class="fw-bold fs-4 text-dark tabular-nums"></div>
                 </div>
-                <div class="list-group list-group-flush text-start">
-                    <div class="list-group-item d-flex justify-content-between py-3">
-                        <span class="text-muted">Laboratuvar:</span>
-                        <span id="mcLab" class="fw-bold"></span>
-                    </div>
-                    <div class="list-group-item d-flex justify-content-between py-3">
-                        <span class="text-muted">Kullanıcı:</span>
-                        <span id="mcKullanici" class="fw-bold"></span>
-                    </div>
-                    <div class="list-group-item d-flex justify-content-between py-3 align-items-center">
-                        <span class="text-muted">Durum:</span>
-                        <span id="mcDurum"></span>
-                    </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Laboratuvar</span>
+                    <span id="mcLab" class="fw-semibold text-dark"></span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Kullanıcı</span>
+                    <span id="mcKullanici" class="fw-semibold text-dark"></span>
+                </div>
+                <div class="d-flex justify-content-between py-2 align-items-center small">
+                    <span class="text-muted">Durum</span>
+                    <span id="mcDurum"></span>
                 </div>
             </div>
-            <div class="modal-footer border-0 p-3">
-                <button type="button" class="btn btn-secondary w-100 rounded-pill" data-bs-dismiss="modal">Kapat</button>
+            <div class="modal-footer border-top bg-light">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Kapat</button>
             </div>
         </div>
     </div>

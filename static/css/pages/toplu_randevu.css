@@ -1,32 +1,32 @@
 /* TURKCE ARAMA: toplu randevu, slot izgarasi sayfa stili */
 
-.filter-card {
-    background: white;
-    border-radius: 14px;
-    border: 1px solid #edf2f7;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
-}
-
 .slot-wrapper {
     max-height: 540px;
     overflow-y: auto;
 }
 
-/* Bir saatlik satir: sol etiket + 6 slot */
 .saat-satir {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 6px 0;
-    border-bottom: 1px dashed #eef2f7;
+    padding: 7px 0;
+    border-bottom: 1px solid #f1f5f9;
 }
-.saat-satir:last-child { border-bottom: none; }
+
+.saat-satir:last-child {
+    border-bottom: none;
+}
+
+.saat-satir.gece-saati.gizli {
+    display: none;
+}
 
 .saat-etiket {
-    flex: 0 0 56px;
+    flex: 0 0 58px;
     font-weight: 700;
-    color: #003366;
-    font-size: 0.85rem;
+    color: #334155;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .slot-grid {
@@ -36,7 +36,6 @@
     flex: 1 1 auto;
 }
 
-/* Slot chip — tiklanabilir buton gorunumu (div tabanli) */
 .slot-chip {
     position: relative;
     margin: 0;
@@ -45,44 +44,56 @@
     text-align: center;
     padding: 7px 4px;
     border-radius: 8px;
-    border: 1.5px solid #dbe4ee;
-    background: #f8fafc;
-    color: #334155;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
     font-size: 0.8rem;
     font-weight: 600;
-    transition: all 0.15s ease;
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
 }
-.slot-chip .slot-deger { display: block; }
+
+.slot-chip .slot-deger {
+    display: block;
+}
+
 .slot-chip:not(.slot-pasif):hover {
-    border-color: #00a8cc;
-    background: #ecfeff;
+    border-color: #1e4d7b;
+    background: #eff6ff;
+    color: #0f2942;
 }
 
-/* Bekleyen baslangic (ilk tik) — aralik henuz tamamlanmadi */
+/* Hover aralik onizlemesi */
+.slot-chip.slot-onizleme {
+    border-color: #0f766e;
+    background: #ccfbf1;
+    color: #065f46;
+}
+
+/* Bekleyen başlangıç (ilk tık) */
 .slot-chip.slot-bekleyen {
-    background: linear-gradient(135deg, #f39c12, #f1c40f);
-    border-color: #e67e22;
-    color: #fff;
-    box-shadow: 0 3px 8px rgba(243, 156, 18, 0.3);
+    background: #1e4d7b;
+    border-color: #1e4d7b;
+    color: #ffffff;
 }
 
-/* Secili randevu araligindaki slotlar — yesil */
+/* Seçili randevu aralığındaki slotlar */
 .slot-chip.slot-secili {
-    background: linear-gradient(135deg, #27ae60, #2ecc71);
-    border-color: #27ae60;
-    color: #fff;
-    box-shadow: 0 3px 8px rgba(39, 174, 96, 0.25);
-}
-.slot-chip.slot-secili:hover {
-    background: linear-gradient(135deg, #27ae60, #2ecc71);
-    border-color: #27ae60;
+    background: #0f766e;
+    border-color: #0f766e;
+    color: #ffffff;
 }
 
-/* Araligin baslangic blogu — uzerinde "iptal" linki */
+.slot-chip.slot-secili:hover {
+    background: #0d665f;
+    border-color: #0d665f;
+    color: #ffffff;
+}
+
 .slot-chip.slot-bas {
     padding-top: 4px;
     padding-bottom: 16px;
 }
+
 .slot-iptal {
     position: absolute;
     left: 0;
@@ -91,42 +102,78 @@
     display: block;
     font-size: 0.62rem;
     font-weight: 700;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.22);
+    color: #ffffff;
+    background: rgba(15, 23, 42, 0.28);
     border-radius: 0 0 6px 6px;
     padding: 1px 0;
     cursor: pointer;
     text-decoration: none;
     line-height: 1.2;
 }
+
 .slot-iptal:hover {
-    background: #c0392b;
-    color: #fff;
+    background: #b42318;
+    color: #ffffff;
 }
 
-/* Dolu / gecmis slot — KIRMIZI, alinamaz */
+/* Dolu / geçmiş slot */
 .slot-chip.slot-pasif {
     cursor: not-allowed;
-    background: #fdecea;
-    border-color: #f5b7b1;
-    color: #c0392b;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #94a3b8;
     text-decoration: line-through;
 }
 
-/* Lejant noktasi */
 .lejant-dot {
     display: inline-block;
     width: 10px;
     height: 10px;
-    border-radius: 50%;
+    border-radius: 3px;
     margin-right: 5px;
     vertical-align: middle;
 }
-.lejant-bos { background: #dbe4ee; }
-.lejant-secili { background: #27ae60; }
-.lejant-dolu { background: #e74c3c; }
 
-/* Mobil */
+.lejant-bos    { background: #ffffff; border: 1px solid #cbd5e1; }
+.lejant-secili { background: #0f766e; }
+.lejant-dolu   { background: #e2e8f0; }
+
+/* Seçili aralık özet etiketleri */
+.secili-aralik-ozet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.aralik-etiket {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.aralik-etiket button {
+    border: none;
+    background: transparent;
+    color: #065f46;
+    padding: 0;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+.aralik-etiket button:hover {
+    opacity: 1;
+    color: #b42318;
+}
+
 @media (max-width: 768px) {
     .slot-grid { grid-template-columns: repeat(3, 1fr); }
     .saat-satir { flex-wrap: wrap; }

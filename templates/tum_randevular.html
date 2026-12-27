@@ -5,59 +5,73 @@
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container-fluid mt-2 mb-5 px-lg-5">
-    <div class="row mb-4 align-items-center">
-        <div class="col-md-6 col-12 mb-3 mb-md-0">
-            <h2 class="fw-bold text-primary mb-0">
-                <i class="bi bi-collection-fill me-2 text-info"></i>Randevu Kayıtları
-            </h2>
-            <p class="text-muted small mb-0">Toplam {{ toplam_kayit }} kayıt &bull; Sayfa {{ randevular.number }}/{{ randevular.paginator.num_pages }}</p>
+<div class="pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="page-heading">Randevu Kayıtları</h2>
+            <p class="page-subheading tabular-nums">
+                Toplam {{ toplam_kayit }} kayıt &middot; Sayfa {{ randevular.number }}/{{ randevular.paginator.num_pages }}
+            </p>
         </div>
-        <div class="col-md-6 col-12 text-md-end text-start">
-            <a href="{% url 'egitmen_paneli' %}" class="btn btn-outline-primary rounded-pill px-4 fw-bold shadow-sm btn-sm">
-                <i class="bi bi-arrow-left me-2"></i>Geri Dön
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'tum_randevular_export' %}?format=pdf&q={{ search_q|urlencode }}&cihaz={{ search_cihaz|urlencode }}&lab={{ search_lab|urlencode }}&durum={{ search_durum|urlencode }}&ay_ara={{ search_ay|urlencode }}"
+               class="btn btn-outline-danger btn-sm px-3">
+                <i class="bi bi-file-earmark-pdf me-1"></i> PDF Raporu
+            </a>
+            <a href="{% url 'tum_randevular_export' %}?format=xlsx&q={{ search_q|urlencode }}&cihaz={{ search_cihaz|urlencode }}&lab={{ search_lab|urlencode }}&durum={{ search_durum|urlencode }}&ay_ara={{ search_ay|urlencode }}"
+               class="btn btn-outline-success btn-sm px-3">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Excel (.xlsx)
+            </a>
+            <a href="{% url 'egitmen_paneli' %}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Yönetim Paneli
             </a>
         </div>
     </div>
 
     <!-- FİLTRE -->
     <div class="card filter-card mb-4 p-3">
-        <form method="GET" class="row g-2">
+        <form method="GET" class="row g-2 align-items-center">
             <div class="col-md-3 col-12">
-                <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm rounded-pill" placeholder="Kullanıcı adı veya isim ara...">
+                <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Kullanıcı adı veya isim...">
             </div>
             <div class="col-md-2 col-6">
-                <input type="text" name="cihaz" value="{{ search_cihaz }}" class="form-control form-control-sm rounded-pill" placeholder="Cihaz...">
+                <input type="text" name="cihaz" value="{{ search_cihaz }}" class="form-control form-control-sm" placeholder="Cihaz...">
             </div>
             <div class="col-md-2 col-6">
-                <input type="text" name="lab" value="{{ search_lab }}" class="form-control form-control-sm rounded-pill" placeholder="Lab...">
+                <input type="text" name="lab" value="{{ search_lab }}" class="form-control form-control-sm" placeholder="Laboratuvar...">
             </div>
-            <div class="col-md-2 col-12">
-                <input type="month" name="ay_ara" value="{{ search_ay }}" class="form-control form-control-sm rounded-pill">
+            <div class="col-md-2 col-6">
+                <select name="durum" class="form-select form-select-sm">
+                    <option value="">Tüm durumlar</option>
+                    {% for kod, etiket in durum_secenekleri %}
+                    <option value="{{ kod }}" {% if search_durum == kod %}selected{% endif %}>{{ etiket }}</option>
+                    {% endfor %}
+                </select>
             </div>
-            <div class="col-md-3 col-12 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-bold">Filtrele</button>
-                <a href="{% url 'tum_randevular' %}" class="btn btn-light btn-sm rounded-pill w-100 border text-muted">Sıfırla</a>
+            <div class="col-md-2 col-6">
+                <input type="month" name="ay_ara" value="{{ search_ay }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-1 col-12 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100" title="Filtrele"><i class="bi bi-search"></i></button>
+                <a href="{% url 'tum_randevular' %}" class="btn btn-outline-secondary btn-sm" title="Sıfırla"><i class="bi bi-x-lg"></i></a>
             </div>
         </form>
     </div>
 
-    <!-- TOPLU İŞLEM FORMU -->
+    <!-- TOPLU İŞLEM FORMU (İç içe form yok: satır aksiyonları ayrı gizli form kullanır) -->
     <form method="POST" action="{% url 'toplu_islem' %}" id="topluForm">
         {% csrf_token %}
 
-        <!-- Toplu İşlem Araç Çubuğu (JS ile gösterilir) -->
         <div class="toplu-islem-bar mb-3" id="topluBar">
-            <span class="text-white fw-bold small"><i class="bi bi-check2-square me-2"></i><span id="seciliSayi">0</span> kayıt seçildi</span>
-            <select name="islem" class="form-select" style="max-width:220px;">
-                <option value="onaylandi">✅ Onayla</option>
-                <option value="reddedildi">❌ Reddet</option>
-                <option value="geldi">✔ Geldi İşaretle</option>
-                <option value="gelmedi">⊗ Gelmedi İşaretle</option>
+            <span class="text-white fw-semibold small"><span id="seciliSayi">0</span> kayıt seçildi</span>
+            <select name="islem" class="form-select form-select-sm" style="max-width: 200px;">
+                <option value="onaylandi">Onayla</option>
+                <option value="geldi">Geldi İşaretle</option>
+                <option value="gelmedi">Gelmedi İşaretle</option>
+                <option value="reddedildi">İptal / Reddet</option>
             </select>
-            <button type="submit" class="btn btn-warning btn-sm fw-bold rounded-pill px-4">Uygula</button>
-            <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="tumSecimiBirak()">İptal</button>
+            <button type="submit" class="btn btn-light btn-sm px-3 fw-semibold">Uygula</button>
+            <button type="button" class="btn btn-outline-light btn-sm px-3" onclick="tumSecimiBirak()">Vazgeç</button>
         </div>
 
         <div class="card admin-card">
@@ -66,12 +80,12 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th class="cb-col ps-3" style="width:42px;">
-                                    <input type="checkbox" id="tumSecCheckbox" class="form-check-input" title="Tümünü Seç">
+                                <th class="cb-col ps-3" style="width: 40px;">
+                                    <input type="checkbox" id="tumSecCheckbox" class="form-check-input" title="Tümünü seç">
                                 </th>
-                                <th class="ps-2">Kullanıcı Bilgisi</th>
+                                <th class="ps-2">Kullanıcı</th>
                                 <th>Cihaz / Laboratuvar</th>
-                                <th>Tarih &amp; Saat</th>
+                                <th>Saat</th>
                                 <th class="text-center">Durum</th>
                                 <th class="text-center">İşlem</th>
                             </tr>
@@ -80,10 +94,10 @@
                             {% for randevu in randevular %}
 
                             {% ifchanged randevu.tarih %}
-                            <tr class="table-light">
-                                <td colspan="6" class="text-center py-2" style="background-color:#f8f9fa;">
-                                    <span class="badge bg-secondary rounded-pill px-3 py-2" style="font-size:0.8rem;">
-                                        <i class="bi bi-calendar-event me-2"></i>{{ randevu.tarih|date:"d F Y, l" }}
+                            <tr>
+                                <td colspan="6" class="py-2 px-3 bg-light border-top border-bottom">
+                                    <span class="small fw-bold text-secondary">
+                                        <i class="bi bi-calendar3 me-1"></i> {{ randevu.tarih|date:"d F Y, l" }}
                                     </span>
                                 </td>
                             </tr>
@@ -94,65 +108,71 @@
                                     <input type="checkbox" name="secilen_randevular" value="{{ randevu.id }}" class="form-check-input randevu-cb">
                                 </td>
                                 <td data-label="Kullanıcı" class="ps-2">
-                                    <div>
-                                        <span class="fw-bold text-dark d-block">
-                                            {% if randevu.kullanici.first_name or randevu.kullanici.last_name %}
-                                                {{ randevu.kullanici.first_name }} {{ randevu.kullanici.last_name }}
-                                            {% else %}
-                                                {{ randevu.kullanici.username }} <span class="badge bg-light text-dark border" style="font-size:0.6rem;">İsimsiz</span>
-                                            {% endif %}
-                                        </span>
-                                        <small class="text-muted">@{{ randevu.kullanici.username }}</small>
+                                    <div class="fw-semibold text-dark small">
+                                        {{ randevu.kullanici.get_full_name|default:randevu.kullanici.username }}
                                     </div>
+                                    <div class="text-muted small">@{{ randevu.kullanici.username }}</div>
                                 </td>
 
                                 <td data-label="Cihaz/Lab">
-                                    <div>
-                                        <span class="fw-bold text-primary d-block">{{ randevu.cihaz.isim }}</span>
-                                        <span class="badge bg-light text-muted border fw-normal" style="font-size:0.65rem;">{{ randevu.cihaz.lab.isim }}</span>
-                                    </div>
+                                    <div class="fw-semibold text-dark small">{{ randevu.cihaz.isim }}</div>
+                                    <div class="text-muted small">{{ randevu.cihaz.lab.isim }}</div>
                                 </td>
 
-                                <td data-label="Tarih/Saat">
-                                    <span class="fw-bold"><i class="bi bi-clock me-1 text-secondary"></i>{{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}</span>
+                                <td data-label="Saat" class="tabular-nums small fw-semibold text-dark">
+                                    {{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}
                                 </td>
 
                                 <td data-label="Durum" class="text-center">
                                     {% if randevu.durum == 'onaylandi' %}
-                                        <span class="badge-status bg-success-subtle text-success border border-success">ONAYLANDI</span>
+                                        <span class="status-chip approved">Onaylandı</span>
                                     {% elif randevu.durum == 'geldi' %}
-                                        <span class="badge-status bg-info-subtle text-info border border-info">GELDİ</span>
+                                        <span class="status-chip done">Geldi</span>
                                     {% elif randevu.durum == 'gelmedi' or randevu.durum == 'reddedildi' %}
-                                        <span class="badge-status bg-danger-subtle text-danger border border-danger">{{ randevu.get_durum_display|upper }}</span>
+                                        <span class="status-chip danger">{{ randevu.get_durum_display }}</span>
                                     {% elif randevu.durum == 'onay_bekleniyor' %}
-                                        <span class="badge-status bg-warning-subtle text-warning-emphasis border border-warning">BEKLEMEDE</span>
+                                        <span class="status-chip pending">Beklemede</span>
                                     {% elif randevu.durum == 'iptal_edildi' %}
-                                        <span class="badge-status bg-secondary-subtle text-secondary border border-secondary">İPTAL</span>
+                                        <span class="status-chip muted">İptal</span>
                                     {% else %}
-                                        <span class="badge-status bg-light text-dark border">{{ randevu.durum|upper }}</span>
+                                        <span class="status-chip muted">{{ randevu.get_durum_display }}</span>
                                     {% endif %}
                                 </td>
 
                                 <td data-label="İşlem" class="text-center">
-                                    <!-- Yönetici, süre fark etmeksizin durumu değiştirebilir -->
                                     <div class="d-inline-flex gap-1 satir-islem">
                                         {% if randevu.durum != 'geldi' %}
-                                        <form method="post" action="{% url 'durum_guncelle' randevu.id 'geldi' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-outline-info btn-sm py-1 px-2" title="Geldi"><i class="bi bi-check-lg"></i></button></form>
+                                        <button type="button"
+                                                class="btn btn-outline-success btn-sm py-1 px-2"
+                                                title="Geldi işaretle"
+                                                onclick="satirDurumGuncelle('{% url 'durum_guncelle' randevu.id 'geldi' %}')">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
                                         {% endif %}
                                         {% if randevu.durum != 'gelmedi' %}
-                                        <form method="post" action="{% url 'durum_guncelle' randevu.id 'gelmedi' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-outline-secondary btn-sm py-1 px-2" title="Gelmedi"><i class="bi bi-x-circle"></i></button></form>
+                                        <button type="button"
+                                                class="btn btn-outline-secondary btn-sm py-1 px-2"
+                                                title="Gelmedi işaretle"
+                                                onclick="satirDurumGuncelle('{% url 'durum_guncelle' randevu.id 'gelmedi' %}')">
+                                            <i class="bi bi-dash-circle"></i>
+                                        </button>
                                         {% endif %}
                                         {% if randevu.durum != 'reddedildi' and randevu.durum != 'iptal_edildi' %}
-                                        <form method="post" action="{% url 'durum_guncelle' randevu.id 'reddedildi' %}" class="d-inline" onsubmit="return confirm('Bu randevu iptal/reddedilsin mi?');">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-outline-danger btn-sm py-1 px-2" title="İptal / Reddet"><i class="bi bi-trash"></i></button></form>
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm py-1 px-2"
+                                                title="İptal / Reddet"
+                                                onclick="satirDurumGuncelle('{% url 'durum_guncelle' randevu.id 'reddedildi' %}', 'Bu randevu iptal/reddedilsin mi?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
                                         {% endif %}
                                     </div>
                                 </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="6" class="text-center py-5">
-                                    <i class="bi bi-inbox display-4 text-muted opacity-25"></i>
-                                    <p class="text-muted mt-3 mb-0">Kriterlere uygun randevu bulunamadı.</p>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-2 opacity-25 d-block mb-2"></i>
+                                    <p class="small mb-0">Kriterlere uygun randevu bulunamadı.</p>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -163,15 +183,21 @@
         </div>
     </form>
 
+    <!-- Satır bazlı durum değişiklikleri için bağımsız POST formu -->
+    <form method="POST" id="satirIslemForm" class="d-none">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    </form>
+
     {% if randevular.paginator.num_pages > 1 %}
     <nav class="mt-3 d-flex justify-content-center">
         <ul class="pagination pagination-sm mb-0">
             {% if randevular.has_previous %}
-            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if search_cihaz %}cihaz={{ search_cihaz }}&{% endif %}{% if search_lab %}lab={{ search_lab }}&{% endif %}{% if search_ay %}ay_ara={{ search_ay }}&{% endif %}sayfa={{ randevular.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>
+            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if search_cihaz %}cihaz={{ search_cihaz }}&{% endif %}{% if search_lab %}lab={{ search_lab }}&{% endif %}{% if search_durum %}durum={{ search_durum }}&{% endif %}{% if search_ay %}ay_ara={{ search_ay }}&{% endif %}sayfa={{ randevular.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>
             {% endif %}
             <li class="page-item disabled"><span class="page-link">{{ randevular.number }} / {{ randevular.paginator.num_pages }}</span></li>
             {% if randevular.has_next %}
-            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if search_cihaz %}cihaz={{ search_cihaz }}&{% endif %}{% if search_lab %}lab={{ search_lab }}&{% endif %}{% if search_ay %}ay_ara={{ search_ay }}&{% endif %}sayfa={{ randevular.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>
+            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if search_cihaz %}cihaz={{ search_cihaz }}&{% endif %}{% if search_lab %}lab={{ search_lab }}&{% endif %}{% if search_durum %}durum={{ search_durum }}&{% endif %}{% if search_ay %}ay_ara={{ search_ay }}&{% endif %}sayfa={{ randevular.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>
             {% endif %}
         </ul>
     </nav>
@@ -190,22 +216,31 @@
         bar.classList.toggle('aktif', secili > 0);
     }
 
-    tumCb.addEventListener('change', () => {
-        tekCblar.forEach(cb => cb.checked = tumCb.checked);
-        sayiGuncelle();
-    });
+    if (tumCb) {
+        tumCb.addEventListener('change', () => {
+            tekCblar.forEach(cb => cb.checked = tumCb.checked);
+            sayiGuncelle();
+        });
+    }
 
     tekCblar.forEach(cb => {
         cb.addEventListener('change', () => {
-            tumCb.checked = [...tekCblar].every(c => c.checked);
+            if (tumCb) tumCb.checked = [...tekCblar].every(c => c.checked);
             sayiGuncelle();
         });
     });
 
     function tumSecimiBirak() {
         tekCblar.forEach(cb => cb.checked = false);
-        tumCb.checked = false;
+        if (tumCb) tumCb.checked = false;
         sayiGuncelle();
+    }
+
+    function satirDurumGuncelle(url, onayMesaji) {
+        if (onayMesaji && !confirm(onayMesaji)) return;
+        const form = document.getElementById('satirIslemForm');
+        form.action = url;
+        form.submit();
     }
 </script>
 {% endblock %}

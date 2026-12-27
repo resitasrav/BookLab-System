@@ -5,110 +5,366 @@
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container mt-2 mb-5">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-5 gap-3">
+<div class="pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h2 class="text-primary fw-bold mb-0">Hesap Yönetimi</h2>
-            <p class="text-muted small mb-0">Profilinizi yönetin ve randevularınızı takip edin.</p>
+            <h2 class="page-heading">Profil ve Randevularım</h2>
+            <p class="page-subheading">Hesap bilgilerinizi yönetin, randevularınızı takip edin{% if user.is_staff %} ve günlük yönetim işlemlerini buradan yapın{% endif %}.</p>
         </div>
-        <div class="d-flex gap-2">
-            {% if user.is_staff %}
-            <a href="/admin/" class="btn btn-dark btn-custom shadow-sm px-4">
-                <i class="bi bi-gear-fill me-2"></i>Sistem Yönetimi (Admin)
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'randevu_pdf_indir' %}{% if search_ay or search_durum %}?{% if search_ay %}ay_ara={{ search_ay }}&{% endif %}{% if search_durum %}durum={{ search_durum }}{% endif %}{% endif %}"
+               class="btn btn-outline-danger btn-sm px-3">
+                <i class="bi bi-file-earmark-pdf me-1"></i> PDF İndir
             </a>
-            {% endif %}
-            <a href="{% url 'randevu_pdf_indir' %}" class="btn btn-danger btn-custom shadow-sm px-4">
-                <i class="bi bi-file-earmark-pdf-fill me-2"></i>PDF Raporu
+            <a href="{% url 'randevu_excel_indir' %}{% if search_ay or search_durum %}?{% if search_ay %}ay_ara={{ search_ay }}&{% endif %}{% if search_durum %}durum={{ search_durum }}{% endif %}{% endif %}"
+               class="btn btn-outline-success btn-sm px-3">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Excel (.xlsx)
             </a>
-            <a href="{% url 'genel_takvim' %}" class="btn btn-warning btn-custom shadow-sm px-4 text-dark">
-                <i class="bi bi-calendar-event-fill me-2"></i>Genel Takvim
+            <a href="{% url 'genel_takvim' %}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="bi bi-calendar3 me-1"></i> Takvim
+            </a>
+            <a href="{% url 'toplu_randevu' %}" class="btn btn-primary btn-sm px-3">
+                <i class="bi bi-calendar-plus me-1"></i> Yeni Randevu
             </a>
         </div>
     </div>
 
-    <!-- AY SEÇİCİ FİLTRE -->
-    <div class="card filter-card mb-4 p-3 shadow-sm">
-        <form method="GET" class="row g-2 align-items-center">
-            <div class="col-md-4 col-12">
-                <label class="form-label mb-2 small fw-bold">Ay Seçimi</label>
-                <input type="month" name="ay_ara" value="{{ search_ay }}" class="form-control rounded-pill">
-            </div>
-            <div class="col-md-8 col-12 d-flex gap-2" style="margin-top: 1.6rem;">
-                <button type="submit" class="btn btn-primary rounded-pill fw-bold flex-grow-1">
-                    <i class="bi bi-search me-2"></i>Filtrele
+    {% if user.is_staff and yonetim_ozet %}
+    <!-- YÖNETİCİ HIZLI KONTROL MERKEZİ (AÇILIR / KAPANIR — VARSAYILAN KOMPAKT) -->
+    <div class="card quick-admin-card mb-4">
+        <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <button type="button"
+                    id="hizliYonetimToggle"
+                    class="btn btn-link text-decoration-none p-0 d-flex flex-wrap align-items-center gap-2 text-start"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#hizliYonetimGovde"
+                    aria-expanded="false"
+                    aria-controls="hizliYonetimGovde">
+                <i class="bi bi-sliders text-primary"></i>
+                <span class="fw-bold fs-6 text-dark">Hızlı Yönetim</span>
+                {% if yonetim_ozet.onay_bekleyen_sayisi %}
+                <span class="status-chip pending">{{ yonetim_ozet.onay_bekleyen_sayisi }} onay bekliyor</span>
+                {% endif %}
+                {% if yonetim_ozet.pasif_cihaz_sayisi %}
+                <span class="status-chip danger">{{ yonetim_ozet.pasif_cihaz_sayisi }} pasif cihaz</span>
+                {% endif %}
+                {% if yonetim_ozet.acik_ariza_sayisi %}
+                <span class="status-chip danger">{{ yonetim_ozet.acik_ariza_sayisi }} açık arıza</span>
+                {% endif %}
+                <i class="bi bi-chevron-down text-muted ms-1 quick-admin-toggle-icon"></i>
+            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#hizliCihazModal">
+                    <i class="bi bi-plus-lg me-1"></i> Cihaz
                 </button>
-                <a href="{% url 'randevularim' %}" class="btn btn-outline-secondary rounded-pill fw-bold">
-                    <i class="bi bi-x-lg me-1"></i>Sıfırla
-                </a>
+                <button type="button" class="btn btn-outline-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#hizliLabModal">
+                    <i class="bi bi-building-add me-1"></i> Lab
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#hizliDuyuruModal">
+                    <i class="bi bi-megaphone me-1"></i> Duyuru
+                </button>
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm px-3"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#hizliYonetimGovde"
+                        aria-expanded="false"
+                        aria-controls="hizliYonetimGovde"
+                        id="hizliYonetimBtnText">
+                    Aç
+                </button>
+            </div>
+        </div>
+
+        <div class="collapse" id="hizliYonetimGovde">
+        <div class="card-body p-3 p-md-4">
+            <ul class="nav nav-pills quick-admin-nav gap-1 mb-3" id="quickAdminTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#qa-kullanicilar" type="button" role="tab">
+                        Kullanıcılar
+                        {% if yonetim_ozet.onay_bekleyen_sayisi %}
+                        <span class="badge bg-warning text-dark ms-1">{{ yonetim_ozet.onay_bekleyen_sayisi }}</span>
+                        {% endif %}
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#qa-cihazlar" type="button" role="tab">
+                        Cihazlar
+                        {% if yonetim_ozet.pasif_cihaz_sayisi %}
+                        <span class="badge bg-danger ms-1">{{ yonetim_ozet.pasif_cihaz_sayisi }}</span>
+                        {% endif %}
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#qa-arizalar" type="button" role="tab">
+                        Arızalar
+                        {% if yonetim_ozet.acik_ariza_sayisi %}
+                        <span class="badge bg-danger ms-1">{{ yonetim_ozet.acik_ariza_sayisi }}</span>
+                        {% endif %}
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#qa-duyurular" type="button" role="tab">
+                        Duyurular
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- 1. KULLANICILAR (ONAYLA / PASİFE AL) -->
+                <div class="tab-pane fade show active" id="qa-kullanicilar" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Onay Bekleyenler ({{ yonetim_ozet.onay_bekleyen_sayisi }})</span>
+                                <a href="{% url 'kullanici_listesi' %}?durum=bekleyen" class="small text-decoration-none">Tümünü gör</a>
+                            </div>
+                            <div class="quick-admin-scroll">
+                            {% for u in yonetim_ozet.onay_bekleyenler %}
+                            <div class="quick-admin-row">
+                                <div class="overflow-hidden">
+                                    <div class="fw-semibold small text-dark text-truncate">{{ u.get_full_name|default:u.username }}</div>
+                                    <div class="text-muted small text-truncate">
+                                        @{{ u.username }} &middot; {{ u.email|default:"-" }}
+                                        {% if u.profil.email_dogrulandi %}
+                                        <span class="text-success ms-1">(Mail doğrulı)</span>
+                                        {% else %}
+                                        <span class="text-warning ms-1">(Mail bekliyor)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <form method="post" action="{% url 'kullanici_durum_degistir' u.id %}" class="flex-shrink-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="islem" value="aktif">
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-success btn-sm px-3">Onayla</button>
+                                </form>
+                            </div>
+                            {% empty %}
+                            <div class="p-3 rounded border bg-light text-muted small text-center">
+                                Onay bekleyen kullanıcı bulunmuyor.
+                            </div>
+                            {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Son Aktif Kullanıcılar</span>
+                                <a href="{% url 'kullanici_listesi' %}" class="small text-decoration-none">Tüm kullanıcılar</a>
+                            </div>
+                            <div class="quick-admin-scroll">
+                            {% for u in yonetim_ozet.son_aktif_kullanicilar %}
+                            <div class="quick-admin-row">
+                                <div class="overflow-hidden">
+                                    <div class="fw-semibold small text-dark text-truncate">{{ u.get_full_name|default:u.username }}</div>
+                                    <div class="text-muted small text-truncate">@{{ u.username }} &middot; {{ u.email|default:"-" }}</div>
+                                </div>
+                                {% if not u.is_superuser or user.is_superuser %}
+                                <form method="post" action="{% url 'kullanici_durum_degistir' u.id %}" class="flex-shrink-0" onsubmit="return confirm('{{ u.username }} hesabı pasife alınsın mı?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="islem" value="pasif">
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm px-2">Pasife Al</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                            {% empty %}
+                            <div class="p-3 rounded border bg-light text-muted small text-center">
+                                Başka aktif kullanıcı bulunmuyor.
+                            </div>
+                            {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. CİHAZLAR (AKTİF/PASİF & EKLE) -->
+                <div class="tab-pane fade" id="qa-cihazlar" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted">Toplam {{ yonetim_ozet.toplam_cihaz }} cihaz ({{ yonetim_ozet.pasif_cihaz_sayisi }} pasif/bakımda)</span>
+                        <a href="{% url 'arizali_cihaz_listesi' %}" class="small text-decoration-none">Tüm cihazlar</a>
+                    </div>
+                    <div class="quick-admin-scroll">
+                    <div class="row g-2">
+                        {% for c in yonetim_ozet.cihazlar %}
+                        <div class="col-md-6">
+                            <div class="quick-admin-row">
+                                <div class="overflow-hidden">
+                                    <div class="fw-semibold small text-dark text-truncate">{{ c.isim }}</div>
+                                    <div class="text-muted small">{{ c.lab.isim }}</div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    {% if c.aktif_mi %}
+                                    <span class="status-chip done">Aktif</span>
+                                    <form method="post" action="{% url 'cihaz_durum_degistir' c.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm px-2">Pasife Al</button>
+                                    </form>
+                                    {% else %}
+                                    <span class="status-chip danger">Pasif</span>
+                                    <form method="post" action="{% url 'cihaz_durum_degistir' c.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="btn btn-success btn-sm px-2">Aktif Et</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12">
+                            <div class="p-3 rounded border bg-light text-muted small text-center">Henüz cihaz eklenmemiş.</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    </div>
+                </div>
+
+                <!-- 3. AÇIK ARIZALAR -->
+                <div class="tab-pane fade" id="qa-arizalar" role="tabpanel">
+                    <div class="quick-admin-scroll">
+                    {% for a in yonetim_ozet.acik_arizalar %}
+                    <div class="quick-admin-row">
+                        <div class="overflow-hidden">
+                            <div class="fw-semibold small text-dark">
+                                {% if a.cihaz %}{{ a.cihaz.isim }} ({{ a.cihaz.lab.isim }}){% else %}Genel Sistem Bildirimi{% endif %}
+                            </div>
+                            <div class="text-muted small">{{ a.aciklama|truncatechars:110 }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">{{ a.kullanici.username }} &middot; {{ a.tarih|date:"d.m.Y H:i" }}</div>
+                        </div>
+                        <form method="post" action="{% url 'ariza_coz' a.id %}" class="flex-shrink-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-success btn-sm px-3">Çözüldü</button>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <div class="p-3 rounded border bg-light text-muted small text-center">
+                        Açık arıza veya sorun bildirimi bulunmuyor.
+                    </div>
+                    {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 4. DUYURULAR -->
+                <div class="tab-pane fade" id="qa-duyurular" role="tabpanel">
+                    <div class="quick-admin-scroll">
+                    {% for d in yonetim_ozet.duyurular %}
+                    <div class="quick-admin-row">
+                        <div class="overflow-hidden">
+                            <div class="fw-semibold small text-dark text-truncate">{{ d.baslik }}</div>
+                            <div class="text-muted small">{{ d.tarih|date:"d.m.Y H:i" }}</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <span class="status-chip {% if d.aktif_mi %}done{% else %}muted{% endif %}">
+                                {% if d.aktif_mi %}Yayında{% else %}Pasif{% endif %}
+                            </span>
+                            <form method="post" action="{% url 'duyuru_durum_degistir' d.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm px-2">
+                                    {% if d.aktif_mi %}Kaldır{% else %}Yayınla{% endif %}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="p-3 rounded border bg-light text-muted small text-center">
+                        Henüz duyuru oluşturulmamış.
+                    </div>
+                    {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div><!-- /#hizliYonetimGovde -->
+    </div>
+    {% endif %}
+
+    <!-- FİLTRE -->
+    <div class="card filter-card mb-4 p-3">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-3 col-sm-6">
+                <label class="form-label small fw-semibold text-secondary mb-1">Dönem (Ay)</label>
+                <input type="month" name="ay_ara" value="{{ search_ay }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label class="form-label small fw-semibold text-secondary mb-1">Durum</label>
+                <select name="durum" class="form-select form-select-sm">
+                    <option value="">Tüm durumlar</option>
+                    {% for kod, etiket in durum_secenekleri %}
+                    <option value="{{ kod }}" {% if search_durum == kod %}selected{% endif %}>{{ etiket }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6 col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm px-3">Filtrele</button>
+                <a href="{% url 'randevularim' %}" class="btn btn-outline-secondary btn-sm px-3">Sıfırla</a>
             </div>
         </form>
     </div>
 
     <div class="row g-4">
-        <div class="col-lg-4" style="position: sticky; top: 20px; height: fit-content;">
-            <div class="card profile-card h-100 p-4">
-                <div class="text-center">
-                    <div class="position-relative d-inline-block mb-4">
-                        {% if user.profil.resim %}
-                        <img src="{{ user.profil.resim.url }}" class="rounded-circle profile-img-glow"
-                             style="width: 130px; height: 130px; object-fit: cover;">
-                        {% else %}
-                        <div class="bg-primary-subtle rounded-circle d-flex align-items-center justify-content-center mx-auto" 
-                             style="width: 130px; height: 130px; font-size: 50px; color: var(--btu-blue);">
-                             {{ user.first_name|first }}{{ user.last_name|first }}
-                        </div>
+        <!-- PROFİL KARTI -->
+        <div class="col-lg-4">
+            <div class="card p-4">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    {% if user.profil.resim %}
+                    <img src="{{ user.profil.resim.url }}" alt="Profil" class="profile-avatar">
+                    {% else %}
+                    <div class="profile-avatar-fallback">
+                        {{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+                    </div>
+                    {% endif %}
+                    <div class="overflow-hidden">
+                        <h5 class="fw-bold text-dark mb-0 text-truncate">{{ user.get_full_name|default:user.username }}</h5>
+                        <div class="text-muted small">@{{ user.username }}</div>
+                        {% if user.is_staff %}
+                        <span class="status-chip approved mt-1">Yönetici</span>
                         {% endif %}
                     </div>
-                    <h4 class="fw-bold text-dark mb-1">{{ user.first_name }} {{ user.last_name }}</h4>
-                    <span class="badge bg-light text-muted border px-3 mb-4">@{{ user.username }}</span>
                 </div>
 
-                <div class="info-list mt-2">
-                    <div class="d-flex align-items-center mb-3 p-3 bg-light rounded-4">
-                        <i class="bi bi-envelope-at fs-4 text-primary me-3"></i>
-                        <div>
-                            <small class="text-muted d-block">E-Posta</small>
-                            <span class="fw-bold small">{{ user.email|default:"Belirtilmemiş" }}</span>
-                        </div>
+                <div class="d-grid gap-2 mb-4">
+                    <div class="profile-info-row">
+                        <div class="text-muted small">E-Posta</div>
+                        <div class="fw-semibold small text-dark text-break">{{ user.email|default:"Belirtilmemiş" }}</div>
                     </div>
-                    <div class="d-flex align-items-center mb-3 p-3 bg-light rounded-4">
-                        <i class="bi bi-telephone fs-4 text-primary me-3"></i>
-                        <div>
-                            <small class="text-muted d-block">Telefon</small>
-                            <span class="fw-bold small">{{ user.profil.telefon|default:"Belirtilmemiş" }}</span>
-                        </div>
+                    <div class="profile-info-row">
+                        <div class="text-muted small">Telefon</div>
+                        <div class="fw-semibold small text-dark tabular-nums">{{ user.profil.telefon|default:"Belirtilmemiş" }}</div>
                     </div>
                 </div>
 
-                <div class="mt-auto d-grid gap-2 pt-4">
-                    <a href="{% url 'profil_duzenle' %}" class="btn btn-primary btn-custom py-2">Bilgilerimi Güncelle</a>
-                    <a href="{% url 'password_change' %}" class="btn btn-outline-secondary btn-sm border-0 mt-2">Güvenlik Ayarları</a>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'profil_duzenle' %}" class="btn btn-primary btn-sm">Profil Bilgilerini Düzenle</a>
+                    <a href="{% url 'password_change' %}" class="btn btn-outline-secondary btn-sm">Şifre Değiştir</a>
+                    {% if user.is_staff %}
+                    <a href="/admin/" class="btn btn-outline-secondary btn-sm">Gelişmiş Django Admin</a>
+                    {% endif %}
                 </div>
             </div>
         </div>
 
+        <!-- RANDEVU LİSTELERİ -->
         <div class="col-lg-8">
-            <div class="section-header d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold text-primary mb-0">
-                    <i class="bi bi-rocket-fill me-2"></i>Yaklaşan Randevular
-                </h5>
+            <div class="section-header">
+                <h5 class="fw-bold fs-6 text-dark mb-0">Yaklaşan Randevular</h5>
                 {% if search_ay %}
-                <small class="text-muted">
-                    <i class="bi bi-calendar-event me-1"></i>{{ search_ay }}
-                </small>
+                <span class="text-muted small tabular-nums">{{ search_ay }}</span>
                 {% endif %}
             </div>
-            
-            <div class="card profile-card mb-5">
+
+            <div class="card mb-4">
                 <div class="card-body p-0">
                     {% if aktif_randevular %}
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="bg-light">
-                                <tr class="text-muted small text-uppercase">
-                                    <th class="ps-4 py-3">Cihaz / Lab</th>
-                                    <th>Zamanlama</th>
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Cihaz / Laboratuvar</th>
+                                    <th>Tarih &amp; Saat</th>
                                     <th>Durum</th>
                                     <th class="text-end pe-4">İşlem</th>
                                 </tr>
@@ -117,23 +373,23 @@
                                 {% for randevu in aktif_randevular %}
                                 <tr>
                                     <td class="ps-4">
-                                        <span class="fw-bold text-dark d-block">{{ randevu.cihaz.isim }}</span>
-                                        <small class="text-muted">{{ randevu.cihaz.lab.isim }}</small>
+                                        <div class="fw-semibold text-dark small">{{ randevu.cihaz.isim }}</div>
+                                        <div class="text-muted small">{{ randevu.cihaz.lab.isim }}</div>
+                                    </td>
+                                    <td class="tabular-nums small">
+                                        <div class="fw-semibold text-dark">{{ randevu.tarih|date:"d.m.Y" }}</div>
+                                        <div class="text-muted">{{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}</div>
                                     </td>
                                     <td>
-                                        <span class="d-block fw-bold">{{ randevu.tarih|date:"d.m.Y" }}</span>
-                                        <small class="text-info">{{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}</small>
-                                    </td>
-                                    <td>
-                                        {% if randevu.durum == 'onay_bekleniyor' or randevu.durum == 'Bekliyor' %}
-                                            <span class="badge bg-warning-subtle text-warning-emphasis badge-pill-custom border border-warning">⏳ Bekliyor</span>
+                                        {% if randevu.durum == 'onay_bekleniyor' %}
+                                            <span class="status-chip pending">Bekliyor</span>
                                         {% else %}
-                                            <span class="badge bg-success-subtle text-success badge-pill-custom border border-success">✅ Onaylandı</span>
+                                            <span class="status-chip approved">Onaylandı</span>
                                         {% endif %}
                                     </td>
                                     <td class="text-end pe-4">
-                                        <button class="btn btn-outline-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#iptalModal{{ randevu.id }}">
-                                            İptal
+                                        <button type="button" class="btn btn-outline-danger btn-sm px-3" data-bs-toggle="modal" data-bs-target="#iptalModal{{ randevu.id }}">
+                                            İptal Et
                                         </button>
                                     </td>
                                 </tr>
@@ -142,32 +398,26 @@
                         </table>
                     </div>
                     {% else %}
-                    <div class="text-center py-5">
-                        <i class="bi bi-calendar-x display-4 text-muted opacity-25"></i>
-                        <p class="text-muted mt-3 mb-0">Seçili ay için aktif randevunuz bulunmuyor.</p>
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-calendar-x fs-2 opacity-25 d-block mb-2"></i>
+                        <p class="small mb-0">Seçili kriterlere uygun yaklaşan randevunuz bulunmuyor.</p>
                     </div>
                     {% endif %}
                 </div>
             </div>
 
-            <div class="section-header d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold text-secondary mb-0">
-                    <i class="bi bi-clock-history me-2"></i>Geçmiş Randevular
-                </h6>
-                {% if search_ay %}
-                <small class="text-muted">
-                    <i class="bi bi-calendar-event me-1"></i>{{ search_ay }}
-                </small>
-                {% endif %}
+            <div class="section-header">
+                <h5 class="fw-bold fs-6 text-secondary mb-0">Geçmiş Randevular</h5>
             </div>
-            <div class="card profile-card border-0">
+
+            <div class="card">
                 <div class="card-body p-0">
                     {% if gecmis_randevular %}
                     <div class="table-responsive">
-                        <table class="table table-sm table-striped align-middle mb-0" style="font-size: 0.85rem;">
-                            <thead class="bg-light">
-                                <tr class="text-muted small text-uppercase">
-                                    <th class="ps-4 py-3">Cihaz / Lab</th>
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Cihaz / Laboratuvar</th>
                                     <th>Tarih</th>
                                     <th>Saat</th>
                                     <th class="text-end pe-4">Durum</th>
@@ -176,23 +426,23 @@
                             <tbody>
                                 {% for randevu in gecmis_randevular %}
                                 <tr>
-                                    <td class="ps-4 py-3">
-                                        <span class="text-dark fw-bold">{{ randevu.cihaz.isim }}</span>
-                                        <small class="text-muted d-block">{{ randevu.cihaz.lab.isim }}</small>
+                                    <td class="ps-4">
+                                        <div class="fw-semibold text-dark small">{{ randevu.cihaz.isim }}</div>
+                                        <div class="text-muted small">{{ randevu.cihaz.lab.isim }}</div>
                                     </td>
-                                    <td class="text-muted">{{ randevu.tarih|date:"d.m.Y" }}</td>
-                                    <td class="text-muted small">{{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}</td>
+                                    <td class="text-muted small tabular-nums">{{ randevu.tarih|date:"d.m.Y" }}</td>
+                                    <td class="text-muted small tabular-nums">{{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}</td>
                                     <td class="text-end pe-4">
                                         {% if randevu.durum == 'geldi' %}
-                                            <span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Tamamlandı</span>
+                                            <span class="status-chip done">Tamamlandı</span>
                                         {% elif randevu.durum == 'iptal_edildi' %}
-                                            <span class="text-secondary"><i class="bi bi-x-circle me-1"></i>İptal Edildi</span>
+                                            <span class="status-chip muted">İptal Edildi</span>
                                         {% elif randevu.durum == 'reddedildi' %}
-                                            <span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Reddedildi</span>
+                                            <span class="status-chip danger">Reddedildi</span>
                                         {% elif randevu.durum == 'gelmedi' %}
-                                            <span class="text-danger small"><i class="bi bi-dash-circle me-1"></i>Katılmadı</span>
+                                            <span class="status-chip danger">Katılmadı</span>
                                         {% else %}
-                                            <span class="text-muted small">{{ randevu.get_durum_display }}</span>
+                                            <span class="status-chip muted">{{ randevu.get_durum_display }}</span>
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -201,7 +451,7 @@
                         </table>
                     </div>
                     {% else %}
-                    <div class="p-4 text-center text-muted small">Seçili ay için geçmiş kayıt bulunamadı.</div>
+                    <div class="p-4 text-center text-muted small">Seçili kriterlere uygun geçmiş kayıt bulunamadı.</div>
                     {% endif %}
                 </div>
             </div>
@@ -212,23 +462,172 @@
 {% for randevu in aktif_randevular %}
 <div class="modal fade" id="iptalModal{{ randevu.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-            <div class="modal-body text-center p-5">
-                <div class="bg-danger-subtle text-danger rounded-circle d-inline-flex p-4 mb-4">
-                    <i class="bi bi-exclamation-triangle fs-1"></i>
-                </div>
-                <h4 class="fw-bold mb-3">Randevu İptali</h4>
-                <p class="text-muted"><strong>{{ randevu.cihaz.isim }}</strong> için oluşturduğunuz <strong>{{ randevu.tarih }}</strong> tarihli randevuyu iptal etmek üzeresiniz.</p>
-                <div class="d-flex gap-2 justify-content-center mt-4">
-                    <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Vazgeç</button>
-                    <form method="post" action="{% url 'randevu_iptal' randevu.id %}" class="d-inline">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-danger px-4 rounded-pill fw-bold">Evet, İptal Et</button>
-                    </form>
-                </div>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6">Randevuyu İptal Et</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-secondary small mb-0">
+                    <strong>{{ randevu.cihaz.isim }}</strong> için <strong>{{ randevu.tarih|date:"d.m.Y" }}</strong>
+                    ({{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}) randevunuzu iptal etmek istediğinize emin misiniz?
+                </p>
+            </div>
+            <div class="modal-footer border-top bg-light">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                <form method="post" action="{% url 'randevu_iptal' randevu.id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm px-3">Evet, İptal Et</button>
+                </form>
             </div>
         </div>
     </div>
 </div>
 {% endfor %}
+
+{% if user.is_staff and yonetim_ozet %}
+<!-- HIZLI CİHAZ EKLE MODALI -->
+<div class="modal fade" id="hizliCihazModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6">Yeni Cihaz Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form method="post" action="{% url 'cihaz_ekle' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Laboratuvar</label>
+                        <select name="lab" class="form-select" required>
+                            <option value="">Laboratuvar seçin...</option>
+                            {% for lab in yonetim_ozet.laboratuvarlar %}
+                            <option value="{{ lab.id }}">{{ lab.isim }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Cihaz Adı</label>
+                        <input type="text" name="isim" class="form-control" placeholder="Örn: Dijital Osiloskop #3" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Açıklama (opsiyonel)</label>
+                        <textarea name="aciklama" class="form-control" rows="2" placeholder="Teknik özellikler veya kullanım notu..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Cihaz Fotoğrafı (opsiyonel)</label>
+                        <input type="file" name="resim" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="aktif_mi" id="cihazAktifCheck" class="form-check-input" checked>
+                        <label for="cihazAktifCheck" class="form-check-label small">Hemen kullanıma açık olsun</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Cihazı Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- HIZLI LABORATUVAR EKLE MODALI -->
+<div class="modal fade" id="hizliLabModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6">Yeni Laboratuvar Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form method="post" action="{% url 'lab_ekle' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Laboratuvar Adı</label>
+                        <input type="text" name="isim" class="form-control" placeholder="Örn: Elektronik ve Devre Lab" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold">Açıklama (opsiyonel)</label>
+                        <textarea name="aciklama" class="form-control" rows="3" placeholder="Konum, sorumlu veya genel bilgiler..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Laboratuvarı Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- HIZLI DUYURU YAYINLA MODALI -->
+<div class="modal fade" id="hizliDuyuruModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6">Yeni Duyuru Yayınla</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form method="post" action="{% url 'duyuru_ekle' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Başlık</label>
+                        <input type="text" name="baslik" class="form-control" placeholder="Duyuru başlığı..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">İçerik</label>
+                        <textarea name="icerik" class="form-control" rows="3" placeholder="Duyuru detayları..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Görsel (opsiyonel)</label>
+                        <input type="file" name="gorsel" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="kapatilabilir_mi" id="duyuruKapatCheck" class="form-check-input" checked>
+                        <label for="duyuruKapatCheck" class="form-check-label small">Kullanıcılar duyuruyu kapatabilsin</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Yayınla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% if user.is_staff and yonetim_ozet %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const govde = document.getElementById('hizliYonetimGovde');
+    const btnText = document.getElementById('hizliYonetimBtnText');
+    const toggleBtn = document.getElementById('hizliYonetimToggle');
+    if (!govde) return;
+
+    const KEY = 'booklab_hizli_yonetim_acik';
+    if (sessionStorage.getItem(KEY) === '1') {
+        govde.classList.add('show');
+        if (btnText) { btnText.textContent = 'Gizle'; btnText.setAttribute('aria-expanded', 'true'); }
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    govde.addEventListener('shown.bs.collapse', function () {
+        sessionStorage.setItem(KEY, '1');
+        if (btnText) btnText.textContent = 'Gizle';
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+    });
+
+    govde.addEventListener('hidden.bs.collapse', function () {
+        sessionStorage.setItem(KEY, '0');
+        if (btnText) btnText.textContent = 'Aç';
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+    });
+});
+</script>
+{% endif %}
 {% endblock %}

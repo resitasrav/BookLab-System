@@ -5,111 +5,114 @@
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container booking-wrapper mb-5">
-    <div class="text-center mb-5 mt-2">
-        <h2 class="fw-bold text-primary mb-0"><i class="bi bi-calendar-plus me-2"></i>Yeni Randevu Oluştur</h2>
-        <div class="badge bg-info text-white px-3 py-2 rounded-pill mt-2">
-            <i class="bi bi-pc-display me-1"></i> {{ cihaz.isim }} | {{ cihaz.lab.isim }}
+<div class="pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{% url 'anasayfa' %}" class="text-decoration-none text-muted">Laboratuvarlar</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'lab_detay' cihaz.lab.id %}" class="text-decoration-none text-muted">{{ cihaz.lab.isim }}</a></li>
+                    <li class="breadcrumb-item active text-dark fw-semibold">{{ cihaz.isim }}</li>
+                </ol>
+            </nav>
+            <h2 class="page-heading">Randevu Oluştur</h2>
+            <p class="page-subheading">{{ cihaz.isim }} &middot; {{ cihaz.lab.isim }}</p>
         </div>
+        <a href="{% url 'lab_detay' cihaz.lab.id %}" class="btn btn-outline-primary btn-sm px-3">
+            <i class="bi bi-arrow-left me-1"></i> Cihazlara Dön
+        </a>
     </div>
 
     <div class="row g-4">
+        <!-- SOL PANEL: DOLU SAATLER -->
         <div class="col-lg-5">
-            <div class="card schedule-card h-100 p-4">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h5 class="fw-bold text-danger mb-0"><i class="bi bi-clock-history me-2"></i>Dolu Saatler</h5>
+            <div class="card h-100 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold fs-6 text-dark mb-0">Dolu Saatler</h5>
+                    <span class="status-chip muted tabular-nums" id="programTarihEtiket">{{ secilen_tarih }}</span>
                 </div>
 
-                <div class="bg-light rounded-4 p-3 mb-4">
-                    <label class="form-label d-block mb-2 text-muted small">Farklı Bir Tarihe Bak:</label>
-                    <form method="GET" class="d-flex gap-2">
-                        <input type="date" id="date_picker_left" name="tarih" value="{{ secilen_tarih }}"
-                            min="{{ bugun_tarih }}" class="form-control form-control-sm border-0 shadow-sm"
-                            onchange="this.form.submit()">
-                    </form>
+                <div class="mb-3">
+                    <label for="date_picker_left" class="form-label small text-muted fw-semibold mb-1">Tarihe göre kontrol et</label>
+                    <input type="date" id="date_picker_left" value="{{ secilen_tarih }}"
+                           min="{{ bugun_tarih }}" class="form-control form-control-sm">
                 </div>
 
-                <div class="schedule-list">
-                    <h6 class="fw-bold mb-3 border-bottom pb-2 text-secondary">{{ secilen_tarih }} Programı</h6>
-
+                <div id="doluSaatListesi">
                     {% for randevu in mevcut_randevular %}
                     <div class="occupied-slot d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="d-block fw-bold text-danger small">
-                                <i class="bi bi-hourglass-split me-1"></i> {{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}
-                            </span>
-                        </div>
-                        <div class="text-end">
-                            <span class="badge bg-white text-dark border rounded-pill shadow-sm small">
-                                <i class="bi bi-person-fill me-1"></i> {{ randevu.kullanici.username }}
-                            </span>
-                        </div>
+                        <span class="fw-semibold text-dark small tabular-nums">
+                            {{ randevu.baslangic_saati|time:"H:i" }} - {{ randevu.bitis_saati|time:"H:i" }}
+                        </span>
+                        <span class="text-muted small">{{ randevu.kullanici.get_full_name|default:randevu.kullanici.username }}</span>
                     </div>
                     {% empty %}
-                    <div class="text-center py-5 bg-light rounded-4 border border-dashed">
-                        <i class="bi bi-check2-circle display-4 text-success mb-2"></i>
-                        <p class="text-success fw-bold mb-0">Cihaz Tüm Gün Müsait!</p>
-                        <small class="text-muted small">İstediğiniz saat aralığını seçebilirsiniz.</small>
+                    <div class="text-center py-4 bg-light rounded border">
+                        <i class="bi bi-check-circle fs-3 text-success d-block mb-1"></i>
+                        <div class="fw-semibold text-dark small">Seçilen günde cihaz tamamen müsait</div>
+                        <div class="text-muted small">İstediğiniz saat aralığını belirleyebilirsiniz.</div>
                     </div>
                     {% endfor %}
                 </div>
             </div>
         </div>
 
+        <!-- SAĞ PANEL: FORM -->
         <div class="col-lg-7">
-            <div class="card form-card h-100 p-4 p-lg-5">
-                <div class="text-center mb-4 border-bottom pb-3">
-                    <h4 class="fw-bold text-dark mb-1">Rezervasyon Bilgileri</h4>
-                    <p class="text-muted small">Lütfen uygun bir saat aralığı belirleyerek onaylayın.</p>
-                    <p class="text-muted small">NOT: Saatler 10 dakikalık dilimlerle çalışır (09:00, 09:10, 09:20…).
-                        Elle farklı bir dakika girerseniz en yakın 10 dakikalık dilime yuvarlanır.
-                        En az 10 dakika, en fazla 24 saatlik randevu alabilirsiniz.</p>
+            <div class="card h-100 p-4">
+                <div class="mb-4 pb-3 border-bottom">
+                    <h5 class="fw-bold fs-6 text-dark mb-1">Rezervasyon Bilgileri</h5>
+                    <p class="text-muted small mb-0">
+                        Saatler 10 dakikalık dilimlerle çalışır (09:00, 09:10, 09:20...). Farklı bir dakika girerseniz en yakın 10 dakikalık dilime yuvarlanır.
+                    </p>
                 </div>
 
                 <form method="POST">
                     {% csrf_token %}
 
+                    <div class="mb-3">
+                        <label for="date_picker_right" class="form-label small fw-semibold">Tarih</label>
+                        <input type="date" id="date_picker_right" name="tarih" value="{{ secilen_tarih }}"
+                               min="{{ bugun_tarih }}" class="form-control" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="baslangicInput" class="form-label small fw-semibold">Başlangıç Saati</label>
+                            <input type="time" id="baslangicInput" name="baslangic" value="{{ on_secili_saat }}"
+                                   required step="600" class="form-control saat-input">
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="bitisInput" class="form-label small fw-semibold">Bitiş Saati</label>
+                            <input type="time" id="bitisInput" name="bitis"
+                                   required step="600" class="form-control saat-input">
+                        </div>
+                    </div>
+
+                    <!-- Hızlı süre seçimi -->
                     <div class="mb-4">
-                        <label class="form-label">Seçili Tarih</label>
-                        <div class="input-group shadow-sm rounded-3">
-                            <span class="input-group-text bg-white border-0"><i
-                                    class="bi bi-calendar-event text-primary"></i></span>
-                            <input type="date" id="date_picker_right" name="tarih" value="{{ secilen_tarih }}"
-                                min="{{ bugun_tarih }}" class="form-control border-0 bg-light fw-bold text-primary"
-                                onchange="syncAndSubmit(this.value)">
+                        <span class="d-block small text-muted mb-2">Hızlı süre ekle:</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="duration-btn" data-mins="30">+30 dk</button>
+                            <button type="button" class="duration-btn" data-mins="60">+1 saat</button>
+                            <button type="button" class="duration-btn" data-mins="120">+2 saat</button>
+                            <button type="button" class="duration-btn" data-mins="180">+3 saat</button>
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-4">
-                            <label class="form-label">Başlangıç Saati</label>
-                            <input type="time" name="baslangic" required step="600"
-                                class="form-control form-control-btu shadow-sm saat-input">
-                        </div>
-                        <div class="col-md-6 mb-4">
-                            <label class="form-label">Bitiş Saati</label>
-                            <input type="time" name="bitis" required step="600"
-                                class="form-control form-control-btu shadow-sm saat-input">
-                        </div>
+                    <div class="p-3 rounded bg-light border mb-4 d-flex align-items-start gap-2 small text-secondary">
+                        <i class="bi bi-check2-circle text-success mt-1"></i>
+                        <span>Randevunuz çakışma yoksa oluşturulduğu anda otomatik olarak <strong>onaylanır</strong>.</span>
                     </div>
 
-                    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center mb-4 rounded-4">
-                        <i class="bi bi-info-circle-fill me-3 fs-4"></i>
-                        <small>Randevunuz laboratuvar sorumlusu tarafından incelendikten sonra kesinleşecektir.</small>
-                    </div>
-
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-confirm text-white shadow-lg">
-                            RANDEVUYU ONAYLA <i class="bi bi-check2-circle ms-2"></i>
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <button type="submit" class="btn btn-primary px-4 flex-grow-1">
+                            Randevuyu Oluştur
                         </button>
-                        <a href="{% url 'toplu_randevu' %}?cihaz={{ cihaz.id }}&tarih={{ secili_tarih }}"
-                            class="btn btn-outline-success fw-bold">
-                            <i class="bi bi-calendar-plus me-1"></i> Birden Fazla Saat Seç (Toplu Randevu)
-                        </a>
-                        <a href="{% url 'lab_detay' cihaz.lab.id %}"
-                            class="btn btn-link text-secondary text-decoration-none fw-bold small">
-                            <i class="bi bi-arrow-left me-1"></i> İşlemi İptal Et
+                        <a id="topluRandevuLink"
+                           href="{% url 'toplu_randevu' %}?cihaz={{ cihaz.id }}&tarih={{ secilen_tarih }}"
+                           class="btn btn-outline-primary px-3">
+                            <i class="bi bi-grid-3x3-gap me-1"></i> Çoklu Saat Seç
                         </a>
                     </div>
                 </form>
@@ -119,27 +122,107 @@
 </div>
 
 <script>
-    // Sağdaki takvim değiştiğinde URL'yi güncelleyerek sayfayı yeniler
-    function syncAndSubmit(dateValue) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('tarih', dateValue);
-        window.location.href = url.toString();
+(function () {
+    const leftDate = document.getElementById('date_picker_left');
+    const rightDate = document.getElementById('date_picker_right');
+    const listeEl = document.getElementById('doluSaatListesi');
+    const etiketEl = document.getElementById('programTarihEtiket');
+    const topluLink = document.getElementById('topluRandevuLink');
+    const basInput = document.getElementById('baslangicInput');
+    const bitInput = document.getElementById('bitisInput');
+    const cihazId = '{{ cihaz.id }}';
+    const topluBaseUrl = '{% url "toplu_randevu" %}';
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
     }
 
-    // Elle girilen saatleri en yakın 10 dakikalık dilime yuvarla (09:07 -> 09:10).
-    // Sunucu da ayrıca yuvarlar; bu, kullanıcıya anında görsel geri bildirim verir.
+    async function tarihYukle(tarihStr) {
+        if (!tarihStr) return;
+        leftDate.value = tarihStr;
+        rightDate.value = tarihStr;
+        etiketEl.textContent = tarihStr;
+        topluLink.href = `${topluBaseUrl}?cihaz=${cihazId}&tarih=${encodeURIComponent(tarihStr)}`;
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('tarih', tarihStr);
+        window.history.replaceState({}, '', url.toString());
+
+        listeEl.innerHTML = '<div class="text-center py-4 text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Saatler yükleniyor...</div>';
+        try {
+            const resp = await fetch(`?tarih=${encodeURIComponent(tarihStr)}&format=json`, {
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const data = await resp.json();
+            if (!data.randevular || !data.randevular.length) {
+                listeEl.innerHTML = `
+                    <div class="text-center py-4 bg-light rounded border">
+                        <i class="bi bi-check-circle fs-3 text-success d-block mb-1"></i>
+                        <div class="fw-semibold text-dark small">Seçilen günde cihaz tamamen müsait</div>
+                        <div class="text-muted small">İstediğiniz saat aralığını belirleyebilirsiniz.</div>
+                    </div>`;
+                return;
+            }
+            listeEl.innerHTML = data.randevular.map(r => `
+                <div class="occupied-slot d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold text-dark small tabular-nums">${escapeHtml(r.baslangic)} - ${escapeHtml(r.bitis)}</span>
+                    <span class="text-muted small">${escapeHtml(r.kullanici)}</span>
+                </div>
+            `).join('');
+        } catch (err) {
+            window.location.href = url.toString();
+        }
+    }
+
+    leftDate.addEventListener('change', () => tarihYukle(leftDate.value));
+    rightDate.addEventListener('change', () => tarihYukle(rightDate.value));
+
     function saatYuvarla(input) {
         if (!input.value) return;
         const [s, d] = input.value.split(':').map(Number);
         if (Number.isNaN(s) || Number.isNaN(d)) return;
         let toplam = s * 60 + Math.round(d / 10) * 10;
-        toplam = ((toplam % 1440) + 1440) % 1440; // 24 saat sınırına sar
+        if (toplam >= 1440) toplam = 1430;
         const ns = String(Math.floor(toplam / 60)).padStart(2, '0');
         const nd = String(toplam % 60).padStart(2, '0');
         input.value = `${ns}:${nd}`;
     }
-    document.querySelectorAll('.saat-input').forEach(function (el) {
-        el.addEventListener('change', function () { saatYuvarla(el); });
+
+    document.querySelectorAll('.saat-input').forEach(el => {
+        el.addEventListener('change', () => saatYuvarla(el));
     });
+
+    function dakToSaat(toplam) {
+        const clamped = Math.min(toplam, 23 * 60 + 50);
+        const s = String(Math.floor(clamped / 60)).padStart(2, '0');
+        const d = String(clamped % 60).padStart(2, '0');
+        return `${s}:${d}`;
+    }
+
+    document.querySelectorAll('.duration-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const ekDak = Number(btn.dataset.mins);
+            if (!basInput.value) {
+                const now = new Date();
+                const yuvarlak = Math.ceil((now.getHours() * 60 + now.getMinutes() + 10) / 10) * 10;
+                basInput.value = dakToSaat(Math.min(yuvarlak, 23 * 60));
+            }
+            const [s, d] = basInput.value.split(':').map(Number);
+            if (Number.isNaN(s) || Number.isNaN(d)) return;
+            bitInput.value = dakToSaat(s * 60 + d + ekDak);
+        });
+    });
+
+    if (basInput.value && !bitInput.value) {
+        saatYuvarla(basInput);
+        const [s, d] = basInput.value.split(':').map(Number);
+        if (!Number.isNaN(s) && !Number.isNaN(d)) {
+            bitInput.value = dakToSaat(s * 60 + d + 60);
+        }
+    }
+})();
 </script>
 {% endblock %}

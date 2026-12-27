@@ -1,147 +1,158 @@
-/* TURKCE ARAMA: yonetim_paneli sayfa stili bolum 1 */
-/* Kurumsal Dashboard Tasarımı */
-    :root { --btu-blue: #003366; --btu-accent: #00a8cc; --btu-bg: #f0f4f8; }
+/* TURKCE ARAMA: yonetim_paneli sayfa stili, KPI kartlari, toast, yaklasan randevular */
 
-    .stat-card {
-        border: none;
-        border-radius: 20px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
-        overflow: hidden;
-    }
+.kpi-card {
+    background: var(--bl-surface);
+    border: 1px solid var(--bl-border) !important;
+    border-left: 4px solid var(--bl-primary) !important;
+    border-radius: 12px !important;
+    padding: 1.25rem 1.35rem;
+    height: 100%;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
 
-    .stat-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 12px 24px rgba(0, 51, 102, 0.12) !important;
-    }
+.kpi-card.kpi-amber { border-left-color: #d97706 !important; }
+.kpi-card.kpi-red   { border-left-color: #dc2626 !important; }
+.kpi-card.kpi-teal  { border-left-color: var(--bl-accent) !important; }
 
-    .stat-icon {
-        position: absolute;
-        right: -10px;
-        bottom: -10px;
-        font-size: 5rem;
-        opacity: 0.15;
-        transform: rotate(-15deg);
-    }
+.kpi-card:hover {
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09) !important;
+    transform: translateY(-2px);
+}
 
-    .panel-card {
-        border: none;
-        border-radius: 24px;
-        box-shadow: 0 10px 30px rgba(0, 51, 102, 0.03) !important;
-    }
+.kpi-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
 
-    .list-group-item {
-        border: none;
-        margin-bottom: 8px;
-        border-radius: 12px !important;
-        background-color: #f8f9fa;
-        transition: all 0.2s;
-    }
+.kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.15;
+    margin-top: 0.35rem;
+    font-variant-numeric: tabular-nums;
+}
 
-    .list-group-item:hover { background-color: #eef2f7; }
+.kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
 
-    .action-btn {
-        width: 35px;
-        height: 35px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px;
-        transition: transform 0.2s;
-    }
-    .action-btn:hover { transform: scale(1.1); }
+.kpi-icon.blue  { background: #eff6ff; color: #1e4d7b; }
+.kpi-icon.amber { background: #fffbeb; color: #b45309; }
+.kpi-icon.red   { background: #fef2f2; color: #b42318; }
+.kpi-icon.teal  { background: #ecfdf5; color: #0f766e; }
 
-    /* MOBİL RESPONSIVE */
-    @media (max-width: 992px) {
-        .container-fluid { padding-left: 12px; padding-right: 12px; }
-        .row.mb-5 { gap: 1rem; }
-        h2 { font-size: 1.3rem; }
-        .stat-card { padding: 1.5rem !important; }
-        .stat-card h2 { font-size: 2rem !important; }
-        .stat-icon { font-size: 3rem; }
-    }
-
-    @media (max-width: 768px) {
-        .container-fluid { padding-left: 8px; padding-right: 8px; }
-        .col-md-3, .col-md-4, .col-md-8 { width: 100%; }
-        h2 { font-size: 1.1rem; }
-        h6 { font-size: 0.75rem; }
-        .stat-card { padding: 1rem !important; }
-        .stat-card h2 { font-size: 1.5rem !important; }
-        .stat-icon { font-size: 2.5rem; }
-        .text-md-end { text-align: start !important; }
-        .list-group-item { margin-bottom: 6px; font-size: 0.9rem; }
-        .action-btn { width: 30px; height: 30px; }
-    }
-
-    @media (max-width: 576px) {
-        .container-fluid { padding-left: 4px; padding-right: 4px; }
-        .card { border-radius: 12px; }
-        h2 { font-size: 1rem; margin-bottom: 0.3rem; }
-        h6 { font-size: 0.7rem; }
-        p { font-size: 0.8rem; }
-        .stat-card { padding: 0.8rem !important; }
-        .stat-card h2 { font-size: 1.2rem !important; }
-        .stat-icon { font-size: 2rem; right: -5px; bottom: -5px; }
-        .list-group-item { padding: 0.6rem; font-size: 0.8rem; }
-        .action-btn { width: 28px; height: 28px; font-size: 0.8rem; }
-        .badge { font-size: 0.6rem; }
-    }
-
-/* TURKCE ARAMA: dashboard toast, yaklasan randevu paneli, toplu islem cubugu */
-/* (Daha once template icinde inline <style> idi; dev_guide geregi buraya tasindi.) */
+.kpi-meta {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 0.5rem;
+}
 
 /* ── Toast ─────────────────────────────────────────── */
 #toast-container {
-    position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
-    display: flex; flex-direction: column; gap: .5rem;
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 }
+
 .dash-toast {
-    min-width: 260px; max-width: 360px;
-    padding: .75rem 1.1rem;
-    border-radius: 12px;
-    font-size: .875rem; font-weight: 600;
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(0,0,0,.18);
-    display: flex; align-items: center; gap: .6rem;
-    animation: toastIn .25s ease;
+    min-width: 260px;
+    max-width: 360px;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    animation: toastIn 0.2s ease;
 }
-@keyframes toastIn { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
-.dash-toast.success { background: linear-gradient(135deg,#11998e,#38ef7d); }
-.dash-toast.error   { background: linear-gradient(135deg,#c0392b,#e74c3c); }
-.dash-toast.info    { background: linear-gradient(135deg,#667eea,#764ba2); }
 
-/* ── Liste ogeleri ──────────────────────────────────── */
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.dash-toast.success { background: #0f766e; }
+.dash-toast.error   { background: #b42318; }
+.dash-toast.info    { background: #1e4d7b; }
+
+/* ── Yaklaşan Randevu Satırları ────────────────────── */
 .pending-item {
-    background: #fafafa;
-    border: 1px solid #f0f0f0;
-    border-radius: 12px;
-    padding: .75rem 1rem;
-    margin-bottom: .5rem;
-    display: flex; align-items: center; gap: .75rem;
-    transition: background .15s;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.pending-item:hover { background: #f3f4ff; }
-.pending-item.removing {
-    animation: itemOut .3s ease forwards;
-}
-@keyframes itemOut { to { opacity:0; transform: translateX(30px); max-height:0; padding:0; margin:0; } }
 
-/* ── Grafik karti ───────────────────────────────────── */
+.pending-item:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.pending-item.removing {
+    animation: itemOut 0.25s ease forwards;
+}
+
+@keyframes itemOut {
+    to { opacity: 0; transform: translateX(24px); max-height: 0; padding: 0; margin: 0; overflow: hidden; }
+}
+
+.pending-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1e4d7b;
+    font-weight: 700;
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* ── Toplu İşlem Çubuğu ────────────────────────────── */
+#bulkBar {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 0.55rem 0.9rem;
+    margin-bottom: 0.75rem;
+    display: none;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+#bulkBar.active {
+    display: flex;
+}
+
 .chart-canvas-wrap {
     position: relative;
     width: 100%;
+    height: 320px;
     overflow: hidden;
 }
-
-/* ── Toplu islem cubugu ─────────────────────────────── */
-#bulkBar {
-    background: #fff3cd;
-    border: 1px solid #ffc107;
-    border-radius: 10px;
-    padding: .5rem .8rem;
-    margin-bottom: .6rem;
-    display: none;
-    align-items: center; gap: .5rem; flex-wrap: wrap;
-}
-#bulkBar.active { display: flex; }

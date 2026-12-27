@@ -4,296 +4,441 @@
 <link rel="stylesheet" href="{% static 'css/pages/index.css' %}">
 {% endblock %}
 
-{% block icerik %}{% if duyurular %}
-<div class="container mt-4 mb-5">
-    <div class="d-flex align-items-center mb-4">
-        <h5 class="fw-bold text-primary mb-0">
-            <i class="bi bi-megaphone-fill me-2"></i>GÜNCEL AKIŞ
-        </h5>
-        <div class="ms-auto small text-muted">
-            <i class="bi bi-clock-history me-1"></i> Son Duyurular
-        </div>
-    </div>
-    <div id="announcementContainer" class="mb-4">
-        <div id="announcementCarousel" class="carousel slide shadow-sm rounded-4 overflow-hidden bg-white border" data-bs-ride="false">
-            <div class="carousel-inner">
-                {% for duyuru in duyurular %}
-                {% if duyuru.aktif_mi %}
-                <div id="duyuru-{{ duyuru.id }}"
-                     class="carousel-item{% if forloop.first %} active{% endif %}"
-                     data-closable="{{ duyuru.kapatilabilir_mi|yesno:'true,false' }}">
-                    {% if duyuru.gorsel %}
-                    <img src="{{ duyuru.gorsel.url }}" class="d-block w-100"
-                         style="max-height:320px; object-fit:cover;" alt="{{ duyuru.baslik }}">
+{% block icerik %}
+<div class="pb-4">
+
+    {% if ozel_gun %}
+    <!-- ÖZEL GÜN MESAJI -->
+    <div id="ozelGunBanner"
+         class="ozel-gun-banner tema-{{ ozel_gun.tema }} mb-4"
+         data-key="ozel_gun_{{ bugun|date:'Y-m-d' }}_{{ ozel_gun.alt_etiket }}">
+        <div class="d-flex align-items-start gap-3">
+            <div class="ozel-gun-ikon">
+                <i class="bi {{ ozel_gun.ikon }}"></i>
+            </div>
+            <div>
+                <div class="ozel-gun-etiket">
+                    {{ ozel_gun.alt_etiket }}
+                    {% if ozel_gun_onizleme %}
+                    <span class="ms-2 badge bg-secondary">Önizleme</span>
                     {% endif %}
-                    <div class="p-4 {% if duyuru.gorsel %}border-top{% else %}border-start border-5 border-info{% endif %} position-relative">
-                        {% if duyuru.kapatilabilir_mi %}
-                        <button type="button" class="btn-close position-absolute top-0 end-0 mt-3" style="margin-right: 60px; z-index: 10;"
-                                onclick="duyuruyuKapat('{{ duyuru.id }}')" aria-label="Kapat"></button>
-                        {% endif %}
-                        <div class="d-flex align-items-center mb-2 pe-5">
-                            <span class="badge bg-primary me-2">
-                                <i class="bi bi-megaphone-fill me-1"></i>Duyuru
-                            </span>
-                            <small class="text-muted">
-                                <i class="bi bi-calendar-event me-1"></i>{{ duyuru.tarih|date:"d F Y, H:i" }}
-                            </small>
-                        </div>
-                        <h5 class="fw-bold mb-2 pe-5" style="margin-right: 30px;">{{ duyuru.baslik }}</h5>
-                        <p class="mb-0 text-secondary pe-5" style="font-size:0.95rem;">{{ duyuru.icerik|linebreaksbr }}</p>
-                    </div>
                 </div>
-                {% endif %}
-                {% endfor %}
+                <h5 class="ozel-gun-baslik">{{ ozel_gun.baslik }}</h5>
+                <p class="ozel-gun-mesaj">{{ ozel_gun.mesaj }}</p>
             </div>
-
-            <button class="carousel-control-prev" type="button"
-                    data-bs-target="#announcementCarousel" data-bs-slide="prev"
-                    style="width:50px; background:rgba(0,0,0,0.15);">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Önceki</span>
-            </button>
-            <button class="carousel-control-next" type="button"
-                    data-bs-target="#announcementCarousel" data-bs-slide="next"
-                    style="width:50px; background:rgba(0,0,0,0.15);">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Sonraki</span>
-            </button>
         </div>
+        <button type="button"
+                class="btn-close {% if ozel_gun.tema == 'anma' %}btn-close-white{% endif %} flex-shrink-0"
+                onclick="ozelGunKapat()"
+                aria-label="Kapat"></button>
     </div>
-</div>
+    {% endif %}
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const container   = document.getElementById('announcementContainer');
-    const prevBtn     = document.querySelector('#announcementCarousel .carousel-control-prev');
-    const nextBtn     = document.querySelector('#announcementCarousel .carousel-control-next');
-    const carouselEl  = document.getElementById('announcementCarousel');
-
-    /* --- 1. Kapatılmış (closable) duyuruları localStorage'a göre DOM'dan temizle --- */
-    const allItems = Array.from(document.querySelectorAll('#announcementCarousel .carousel-item'));
-    allItems.forEach(item => {
-        const id = item.id.replace('duyuru-', '');
-        const isClosable = item.getAttribute('data-closable') === 'true';
-        if (isClosable && localStorage.getItem('duyuru_kapali_' + id)) {
-            /* Eğer silinen aktif slaytsa, bir sonrakine aktiflik ver */
-            if (item.classList.contains('active')) {
-                const next = item.nextElementSibling || item.previousElementSibling;
-                if (next) next.classList.add('active');
-            }
-            item.remove();
-        }
-    });
-
-    /* --- 2. Kalan slayt sayısına göre UI ayarla --- */
-    const remaining = document.querySelectorAll('#announcementCarousel .carousel-item');
-
-    if (remaining.length === 0) {
-        /* Hiç duyuru kalmadı — container'ı gizle */
-        container.style.display = 'none';
-        return;
-    }
-
-    /* Aktif slayt yoksa ilki aktif yap (edge-case) */
-    if (!document.querySelector('#announcementCarousel .carousel-item.active')) {
-        remaining[0].classList.add('active');
-    }
-
-    if (remaining.length === 1) {
-        /* Tek duyuru varsa okları gizle */
-        if (prevBtn) prevBtn.style.display = 'none';
-        if (nextBtn) nextBtn.style.display = 'none';
-    } else {
-        /* Bootstrap Carousel'i manuel başlat */
-        if (typeof bootstrap !== 'undefined') {
-            new bootstrap.Carousel(carouselEl, { interval: false, wrap: true });
-        }
-    }
-});
-
-/* --- Çarpı butonuna basıldığında --- */
-function duyuruyuKapat(id) {
-    localStorage.setItem('duyuru_kapali_' + id, 'true');
-
-    const carouselEl = document.getElementById('announcementCarousel');
-    const element    = document.getElementById('duyuru-' + id);
-    const remaining  = document.querySelectorAll('#announcementCarousel .carousel-item');
-
-    if (!element) return;
-
-    if (remaining.length <= 1) {
-        /* Son duyuru — container'ı animasyonla gizle */
-        const container = document.getElementById('announcementContainer');
-        container.style.transition = 'opacity 0.4s ease';
-        container.style.opacity   = '0';
-        setTimeout(() => { container.style.display = 'none'; }, 400);
-    } else {
-        /* Birden fazla duyuru var — önce kaydır, sonra sil */
-        const isActive = element.classList.contains('active');
-        if (isActive && typeof bootstrap !== 'undefined') {
-            const bs = bootstrap.Carousel.getInstance(carouselEl) || new bootstrap.Carousel(carouselEl, { wrap: true });
-            carouselEl.addEventListener('slid.bs.carousel', function handler() {
-                carouselEl.removeEventListener('slid.bs.carousel', handler);
-                element.remove();
-                /* Geriye tek öğe kaldıysa okları gizle */
-                const left = document.querySelectorAll('#announcementCarousel .carousel-item');
-                if (left.length === 1) {
-                    const prev = document.querySelector('#announcementCarousel .carousel-control-prev');
-                    const next = document.querySelector('#announcementCarousel .carousel-control-next');
-                    if (prev) prev.style.display = 'none';
-                    if (next) next.style.display = 'none';
-                }
-            });
-            bs.next();
-        } else {
-            /* Aktif değilse direkt sil */
-            element.remove();
-        }
-    }
-}
-</script>
-{% endif %}
-
-<div class="container mt-5">
-    <div class="hero-section text-white p-5 shadow-lg mb-4 position-relative">
-        <div class="row align-items-center position-relative" style="z-index: 2;">
-            <div class="col-md-8">
+    <!-- HERO PANEL -->
+    <section class="hero-panel mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <div class="hero-eyebrow">{{ bugun|date:"d F Y, l" }}</div>
                 {% if user.is_authenticated %}
-                <h1 class="fw-bold display-5 mb-2">Merhaba, {{ user.first_name }}! 👋</h1>
-                <p class="lead opacity-75">Bugün hangi laboratuvarda çalışma yapmayı planlıyorsun?</p>
+                <h1 class="hero-title">Hoş geldiniz, {{ user.first_name|default:user.username }}</h1>
+                <p class="hero-desc">Laboratuvar cihazlarının müsaitlik durumunu inceleyebilir, tekli veya çoklu saat dilimiyle anında randevu oluşturabilirsiniz.</p>
                 {% else %}
-                <h1 class="fw-bold display-5 mb-2">BookLab Rezervasyon Sistemi</h1>
-                <p class="lead opacity-75">Laboratuvarlardan randevu alabilirsiniz.</p>
+                <h1 class="hero-title">BookLab Laboratuvar Rezervasyon Sistemi</h1>
+                <p class="hero-desc">Üniversite laboratuvarları ve cihazları için merkezi randevu, takvim ve teknik takip platformu.</p>
                 {% endif %}
             </div>
-            <div class="col-md-4 text-end d-none d-md-block">
-                <i class="bi bi-cpu-fill display-1 opacity-25"></i>
+            <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+                {% if user.is_authenticated %}
+                <a href="{% url 'genel_takvim' %}" class="btn hero-btn-secondary px-3 py-2">
+                    <i class="bi bi-calendar3 me-1"></i> Genel Takvim
+                </a>
+                <a href="{% url 'toplu_randevu' %}" class="btn hero-btn-primary px-3 py-2">
+                    <i class="bi bi-calendar-plus me-1"></i> Hızlı Randevu
+                </a>
+                {% else %}
+                <a href="{% url 'giris' %}" class="btn hero-btn-primary px-4 py-2">Giriş Yap</a>
+                <a href="{% url 'kayit' %}" class="btn hero-btn-secondary px-4 py-2">Kayıt Ol</a>
+                {% endif %}
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- GENEL KAMPÜS PROGRAMI - ANA VIEW'IN HEMEN ALTINDA -->
-    <a href="{% url 'genel_takvim' %}"
-        class="btn btn-warning w-100 py-3 shadow-sm border-0 rounded-4 text-dark mb-5 position-relative overflow-hidden">
-        <div class="d-flex justify-content-center align-items-center position-relative" style="z-index: 2;">
-            <i class="bi bi-calendar-week-fill fs-3 me-3 text-primary"></i>
-            <div class="text-start">
-                <span class="d-block fw-bold h5 mb-0">GENEL LABORATUVAR TAKVİMİ</span>
-                <small class="opacity-75">Laboratuvar doluluk oranlarını anlık takip edin</small>
-            </div>
-        </div>
-    </a>
-</div>
-
-<div class="container mb-5">
+    <!-- ANA İÇERİK (SOL: LABORATUVARLAR) + (SAĞ: DUYURULAR & HESAP ÖZETİ) -->
     <div class="row g-4">
-        <!-- LAB KARTLARI - SOL TARAF (8 KOLON) -->
         <div class="col-lg-8">
-            <h4 class="mb-4 fw-bold text-primary d-flex align-items-center">
-                <span class="bg-primary text-white p-2 rounded-3 me-3"><i class="bi bi-flask"></i></span>
-                Aktif Laboratuvarlar
-            </h4>
-            <div class="row g-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-dark">Laboratuvarlar</h5>
+                <span class="status-chip muted">{{ labs|length }} laboratuvar</span>
+            </div>
+
+            <div class="row g-3">
                 {% for lab in labs %}
                 <div class="col-md-6">
-                    <div class="card h-100 shadow-sm lab-card border-0">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between mb-3">
-                                <span
-                                    class="badge bg-light text-primary border border-primary px-3 py-2 rounded-pill">Sistemde
-                                    Aktif</span>
-                                <i class="bi bi-pc-display fs-4 text-info"></i>
+                    <div class="card h-100 lab-card">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <span class="lab-icon-box"><i class="bi bi-pc-display"></i></span>
+                                <span class="status-chip {% if lab.aktif_cihaz > 0 %}done{% else %}muted{% endif %}">
+                                    {{ lab.aktif_cihaz }}/{{ lab.toplam_cihaz }} aktif cihaz
+                                </span>
                             </div>
-                            <h5 class="card-title fw-bold text-dark mb-2">{{ lab.isim }}</h5>
-                            <p class="card-text text-muted small lh-base">{{ lab.aciklama|truncatechars:100 }}</p>
+                            <h5 class="fw-bold text-dark mb-2 fs-6">{{ lab.isim }}</h5>
+                            <p class="text-muted small mb-4 flex-grow-1" style="line-height: 1.55;">
+                                {{ lab.aciklama|default:"Bu laboratuvar için açıklama henüz eklenmemiş."|truncatechars:110 }}
+                            </p>
+                            <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                                <a href="{% url 'lab_detay' lab.id %}" class="text-primary fw-semibold small text-decoration-none stretched-link">
+                                    Cihazları görüntüle <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
                         </div>
-                        <div class="card-footer bg-transparent border-0 pb-4 px-4">
-                            <a href="{% url 'lab_detay' lab.id %}"
-                                class="btn btn-primary w-100 rounded-pill stretched-link fw-bold">
-                                Cihazları İncele <i class="bi bi-arrow-right-short ms-1"></i>
-                            </a>
-                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="card p-5 text-center text-muted">
+                        <i class="bi bi-building fs-2 mb-2 opacity-50"></i>
+                        <p class="mb-0">Henüz tanımlı laboratuvar bulunmuyor.</p>
                     </div>
                 </div>
                 {% endfor %}
             </div>
         </div>
 
-        <!-- HESAP ÖZETİ & GİRİŞ/KAYIT - SAĞ TARAF (4 KOLON) -->
+        <!-- SAĞ KENAR PANELİ -->
         <div class="col-lg-4">
-            {% if user.is_authenticated %}
-            <!-- HESAP ÖZETİ -->
-            <div class="card shadow-sm border-0 mb-4 rounded-4 bg-white">
-                <div class="card-body p-4">
-                    <h6 class="text-uppercase text-muted small fw-bold mb-3 border-bottom pb-2">HESAP ÖZETİ</h6>
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="text-dark"><i class="bi bi-calendar-event me-2 text-primary"></i>Bekleyen
-                            Randevu</span>
-                        <span class="badge bg-primary rounded-pill px-3">{{ aktif_randevu_sayisi|default:"0" }}</span>
+            {% if duyurular %}
+            <!-- KOMPAKT YAN PANEL DUYURU KUTUSU (Üst üste binme yok, geçmiş duyurular her zaman erişilebilir) -->
+            <div class="card duyuru-sidebar-card mb-3" id="duyuruWidget">
+                <div class="card-header py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-megaphone-fill text-primary"></i>
+                        <span class="fw-bold small text-dark">Duyurular</span>
+                        <span class="status-chip approved tabular-nums" id="duyuruSayacBadge">{{ duyurular|length }}</span>
                     </div>
-                    <a href="{% url 'randevularim' %}" class="btn btn-outline-primary btn-sm w-100 rounded-pill">Tüm
-                        Programım</a>
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="duyuru-nav-btn d-none" id="duyuruPrevBtn" onclick="duyuruDegistir(-1)" title="Önceki duyuru" aria-label="Önceki duyuru">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <button type="button" class="duyuru-nav-btn d-none" id="duyuruNextBtn" onclick="duyuruDegistir(1)" title="Sonraki duyuru" aria-label="Sonraki duyuru">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                        <button type="button" class="btn btn-link btn-sm text-decoration-none text-primary fw-semibold p-0 ms-1"
+                                style="font-size: 0.78rem;"
+                                data-bs-toggle="modal" data-bs-target="#tumDuyurularModal">
+                            Tümü
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            {% if siradaki_randevu %}
-            <!-- SIRADAKİ RANDEVU -->
-            <div class="card shadow border-0 mb-4 border-start border-5 border-success rounded-4"
-                style="background: #fdfdfd;">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold text-success small mb-3 uppercase"><i
-                            class="bi bi-lightning-charge-fill me-1"></i> SIRADAKİ İŞLEM</h6>
-                    <h5 class="fw-bold text-dark mb-1">{{ siradaki_randevu.cihaz.isim }}</h5>
-                    <p class="text-muted small mb-3">{{ siradaki_randevu.cihaz.lab.isim }}</p>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="badge bg-success-subtle text-success px-3">{{ siradaki_randevu.tarih|date:"d M"}}</span>
-                        <span class="badge bg-dark px-3">{{ siradaki_randevu.baslangic_saati }}</span>
+                <!-- Aktif duyuru görünümü -->
+                <div class="card-body p-3" id="duyuruAktifGovde">
+                    {% for duyuru in duyurular %}
+                    <div class="duyuru-slayt d-none"
+                         data-id="{{ duyuru.id }}"
+                         data-closable="{{ duyuru.kapatilabilir_mi|yesno:'true,false' }}">
+                        {% if duyuru.gorsel %}
+                        <button type="button"
+                                class="duyuru-thumb-wrap w-100 p-0 bg-transparent text-start"
+                                data-lightbox-src="{{ duyuru.gorsel.url }}"
+                                data-lightbox-title="{{ duyuru.baslik }}"
+                                onclick="duyuruGorselAc(this)"
+                                aria-label="{{ duyuru.baslik }} görselini büyüt">
+                            <img src="{{ duyuru.gorsel.url }}" alt="{{ duyuru.baslik }}" class="duyuru-thumb">
+                            <span class="duyuru-zoom-pill"><i class="bi bi-arrows-fullscreen"></i> Büyüt</span>
+                        </button>
+                        {% endif %}
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <span class="text-muted" style="font-size: 0.75rem;">
+                                <i class="bi bi-clock me-1"></i>{{ duyuru.tarih|date:"d M Y, H:i" }}
+                            </span>
+                            {% if duyuru.kapatilabilir_mi %}
+                            <button type="button"
+                                    class="btn btn-link btn-sm text-muted text-decoration-none p-0"
+                                    style="font-size: 0.75rem;"
+                                    onclick="duyuruyuOkunduIsaretle('{{ duyuru.id }}')"
+                                    title="Bu duyuruyu gizle (Tümü menüsünden tekrar açabilirsiniz)">
+                                <i class="bi bi-check2 me-1"></i>Okundu
+                            </button>
+                            {% endif %}
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">{{ duyuru.baslik }}</h6>
+                        <p class="duyuru-body-text">{{ duyuru.icerik|truncatechars:220|linebreaksbr }}</p>
                     </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Tüm duyurular okunduysa kompakt tekrar açma şeridi -->
+                <div class="card-body py-2 px-3 d-none d-flex justify-content-between align-items-center" id="duyuruTumuOkundu">
+                    <span class="text-muted small"><i class="bi bi-check2-all text-success me-1"></i>Tüm duyurular okundu</span>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 0.76rem;" onclick="tumDuyurulariGoster()">
+                        Tekrar Göster
+                    </button>
                 </div>
             </div>
             {% endif %}
 
+            {% if user.is_authenticated %}
+            <div class="sidebar-card card mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.05em;">Hesap Özeti</span>
+                    <a href="{% url 'randevularim' %}" class="small text-decoration-none fw-semibold text-primary">Tümü</a>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom mb-3">
+                    <span class="text-secondary small">Yaklaşan randevularınız</span>
+                    <span class="fw-bold fs-5 text-dark tabular-nums">{{ aktif_randevu_sayisi|default:"0" }}</span>
+                </div>
+
+                {% if siradaki_randevu %}
+                <div class="next-booking-box mb-3">
+                    <div class="small text-muted fw-semibold mb-1">Sıradaki randevu</div>
+                    <div class="fw-bold text-dark">{{ siradaki_randevu.cihaz.isim }}</div>
+                    <div class="text-muted small mb-2">{{ siradaki_randevu.cihaz.lab.isim }}</div>
+                    <div class="d-flex justify-content-between align-items-center small">
+                        <span class="fw-semibold text-dark">{{ siradaki_randevu.tarih|date:"d M Y" }}</span>
+                        <span class="status-chip approved">{{ siradaki_randevu.baslangic_saati|time:"H:i" }} - {{ siradaki_randevu.bitis_saati|time:"H:i" }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-3">Planlanmış yaklaşan randevunuz bulunmuyor.</p>
+                {% endif %}
+
+                <a href="{% url 'randevularim' %}" class="btn btn-outline-primary btn-sm w-100">
+                    Randevularım ve Profil
+                </a>
+            </div>
+
             {% if user.is_staff %}
-            <!-- EĞİTMEN YÖNETİM MERKEZI -->
-            <div class="card shadow-sm border-0 border-top border-5 border-danger rounded-4">
-                <div class="card-body p-4 text-center">
-                    <i class="bi bi-speedometer2 text-danger display-6 mb-2 d-block"></i>
-                    <h6 class="fw-bold text-danger mb-3">Yönetim Merkezi</h6>
-                    <a href="{% url 'egitmen_paneli' %}" class="btn btn-danger w-100 rounded-pill shadow-sm">Yönetime
-                        Geç</a>
+            <div class="sidebar-card card">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-speedometer2 text-primary"></i>
+                    <span class="fw-bold text-dark small">Yönetici Araçları</span>
+                </div>
+                <p class="text-muted small mb-3">Randevu akışını, cihaz durumlarını ve günlük yoklamayı yönetin.</p>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'egitmen_paneli' %}" class="btn btn-primary btn-sm">Yönetim Paneli</a>
+                    <a href="{% url 'gunluk_yoklama' %}" class="btn btn-outline-primary btn-sm">Günlük Yoklama</a>
                 </div>
             </div>
             {% endif %}
 
             {% else %}
-            <!-- GİRİŞ GEREKLİ - VURGULIİ KART -->
-            <div class="card auth-card shadow-lg p-5 rounded-4 text-center">
-                <div
-                    style="background: linear-gradient(135deg, #0056b3 0%, #00a8cc 100%); border-radius: 16px; padding: 2rem; margin: -3rem -3rem 1.5rem -3rem;">
-                    <i class="bi bi-person-lock" style="font-size: 3rem; color: white;"></i>
-                </div>
-
-                <h5 class="fw-bold mb-2">Giriş Gerekli</h5>
-                <p class="text-muted mb-4">
-                    Randevu oluşturmak ve laboratuvarlara erişmek için lütfen BookLab hesabınızla giriş yapın.
+            <div class="sidebar-card card">
+                <h5 class="fw-bold fs-6 mb-2">Sisteme Erişim</h5>
+                <p class="text-muted small mb-4">
+                    Randevu oluşturmak ve laboratuvar programını takip etmek için BookLab hesabınızla oturum açın.
                 </p>
-
-                <div class="d-grid gap-3 auth-buttons">
-                    <a href="{% url 'giris' %}" class="btn btn-primary rounded-pill py-3 fw-bold shadow-sm">
-                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
-                    </a>
-                    <a href="{% url 'kayit' %}" class="btn btn-outline-dark rounded-pill py-3 fw-bold">
-                        <i class="bi bi-person-plus me-2"></i>Kayıt Ol (Yeni Kullanıcı)
-                    </a>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'giris' %}" class="btn btn-primary">Giriş Yap</a>
+                    <a href="{% url 'kayit' %}" class="btn btn-outline-primary">Yeni Hesap Oluştur</a>
                 </div>
-
-                <small class="text-muted d-block mt-4 pt-3 border-top">
-                    <i class="bi bi-info-circle me-1"></i>
-                    Henüz BookLab hesabınız yok mu? Kayıt ol sayfasına giderek hemen başlayın.
-                </small>
+                <p class="text-muted small mt-3 pt-3 border-top mb-0">
+                    Kayıt sonrası e-posta doğrulaması ve yönetici onayı tamamlandığında hesabınız aktif edilir.
+                </p>
             </div>
             {% endif %}
         </div>
     </div>
 </div>
+
+{% if duyurular %}
+<!-- TÜM DUYURULAR (GEÇMİŞ VE OKUNANLAR DAHİL HER ZAMAN ERİŞİLEBİLİR) -->
+<div class="modal fade" id="tumDuyurularModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6">
+                    <i class="bi bi-megaphone-fill text-primary me-2"></i>Tüm Duyurular ({{ duyurular|length }})
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body p-4 d-grid gap-3">
+                {% for duyuru in duyurular %}
+                <div class="duyuru-archive-item" data-archive-id="{{ duyuru.id }}">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <h6 class="fw-bold text-dark mb-0">{{ duyuru.baslik }}</h6>
+                        <span class="text-muted small tabular-nums flex-shrink-0">{{ duyuru.tarih|date:"d F Y, H:i" }}</span>
+                    </div>
+                    {% if duyuru.gorsel %}
+                    <button type="button"
+                            class="duyuru-thumb-wrap w-100 p-0 bg-transparent text-start mt-2"
+                            data-lightbox-src="{{ duyuru.gorsel.url }}"
+                            data-lightbox-title="{{ duyuru.baslik }}"
+                            onclick="duyuruGorselAc(this)"
+                            aria-label="{{ duyuru.baslik }} görselini büyüt">
+                        <img src="{{ duyuru.gorsel.url }}" alt="{{ duyuru.baslik }}" class="duyuru-thumb" style="max-height: 240px;">
+                        <span class="duyuru-zoom-pill"><i class="bi bi-arrows-fullscreen"></i> Büyüt</span>
+                    </button>
+                    {% endif %}
+                    <p class="duyuru-body-text mt-1">{{ duyuru.icerik|linebreaksbr }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="modal-footer border-top bg-light d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-primary btn-sm px-3" onclick="tumDuyurulariGoster()" data-bs-dismiss="modal">
+                    Gizlenenleri Panele Geri Al
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DUYURU GÖRSEL BÜYÜTME (LIGHTBOX) -->
+<div id="duyuruLightbox" class="duyuru-lightbox" role="dialog" aria-modal="true" aria-label="Duyuru görseli" onclick="if (event.target === this) duyuruGorselKapat()">
+    <div class="duyuru-lightbox-dialog">
+        <div class="duyuru-lightbox-header">
+            <span id="duyuruLightboxTitle" class="fw-semibold small text-dark text-truncate"></span>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <a id="duyuruLightboxRaw" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.76rem;">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Tam Boyut
+                </a>
+                <button type="button" class="btn-close" onclick="duyuruGorselKapat()" aria-label="Kapat"></button>
+            </div>
+        </div>
+        <div class="duyuru-lightbox-body">
+            <img id="duyuruLightboxImg" src="" alt="Duyuru görseli">
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    /* Özel gün banner'ı (oturum bazlı kapatma) */
+    const ozelBanner = document.getElementById('ozelGunBanner');
+    if (ozelBanner) {
+        const key = ozelBanner.dataset.key;
+        if (key && sessionStorage.getItem(key) === 'closed' && !window.location.search.includes('ozel_gun_test')) {
+            ozelBanner.style.display = 'none';
+        }
+    }
+
+    /* Yan panel duyuru akışı */
+    duyuruRender();
+});
+
+function ozelGunKapat() {
+    const el = document.getElementById('ozelGunBanner');
+    if (!el) return;
+    if (el.dataset.key) sessionStorage.setItem(el.dataset.key, 'closed');
+    el.style.display = 'none';
+}
+
+/* Okunan duyuruları sessionStorage'da tutar (tarayıcı yeniden açılınca kaybolmaz/çerez karmaşası olmaz,
+   ayrıca "Tümü" ve "Tekrar Göster" ile geçmiş duyurulara her an ulaşılabilir). */
+const DUYURU_KEY = 'booklab_okunan_duyurular';
+let aktifDuyuruIndex = 0;
+
+function okunanIdSet() {
+    try {
+        return new Set(JSON.parse(sessionStorage.getItem(DUYURU_KEY) || '[]').map(String));
+    } catch (e) {
+        return new Set();
+    }
+}
+
+function okunanKaydet(setObj) {
+    try {
+        sessionStorage.setItem(DUYURU_KEY, JSON.stringify(Array.from(setObj)));
+    } catch (e) {}
+}
+
+function gorunurSlaytlar() {
+    const okunan = okunanIdSet();
+    return Array.from(document.querySelectorAll('#duyuruAktifGovde .duyuru-slayt')).filter(el => {
+        const closable = el.dataset.closable === 'true';
+        return !(closable && okunan.has(String(el.dataset.id)));
+    });
+}
+
+function duyuruRender() {
+    const tumSlaytlar = Array.from(document.querySelectorAll('#duyuruAktifGovde .duyuru-slayt'));
+    if (!tumSlaytlar.length) return;
+
+    const gorunur = gorunurSlaytlar();
+    const okunan = okunanIdSet();
+    const govde = document.getElementById('duyuruAktifGovde');
+    const okunduKutusu = document.getElementById('duyuruTumuOkundu');
+    const prevBtn = document.getElementById('duyuruPrevBtn');
+    const nextBtn = document.getElementById('duyuruNextBtn');
+    const sayac = document.getElementById('duyuruSayacBadge');
+
+    tumSlaytlar.forEach(s => s.classList.add('d-none'));
+
+    /* Arşiv modalında okunanları işaretle */
+    document.querySelectorAll('[data-archive-id]').forEach(el => {
+        el.classList.toggle('okundu', okunan.has(String(el.dataset.archiveId)));
+    });
+
+    if (!gorunur.length) {
+        govde.classList.add('d-none');
+        okunduKutusu.classList.remove('d-none');
+        prevBtn.classList.add('d-none');
+        nextBtn.classList.add('d-none');
+        sayac.textContent = '0/' + tumSlaytlar.length;
+        return;
+    }
+
+    govde.classList.remove('d-none');
+    okunduKutusu.classList.add('d-none');
+
+    if (aktifDuyuruIndex >= gorunur.length) aktifDuyuruIndex = 0;
+    if (aktifDuyuruIndex < 0) aktifDuyuruIndex = gorunur.length - 1;
+
+    gorunur[aktifDuyuruIndex].classList.remove('d-none');
+    sayac.textContent = gorunur.length > 1 ? `${aktifDuyuruIndex + 1}/${gorunur.length}` : '1';
+
+    const coklu = gorunur.length > 1;
+    prevBtn.classList.toggle('d-none', !coklu);
+    nextBtn.classList.toggle('d-none', !coklu);
+}
+
+function duyuruDegistir(delta) {
+    aktifDuyuruIndex += delta;
+    duyuruRender();
+}
+
+function duyuruyuOkunduIsaretle(id) {
+    const setObj = okunanIdSet();
+    setObj.add(String(id));
+    okunanKaydet(setObj);
+    duyuruRender();
+}
+
+function tumDuyurulariGoster() {
+    okunanKaydet(new Set());
+    aktifDuyuruIndex = 0;
+    duyuruRender();
+}
+
+function duyuruGorselAc(el) {
+    const src = el.dataset.lightboxSrc;
+    const title = el.dataset.lightboxTitle || 'Duyuru Görseli';
+    const box = document.getElementById('duyuruLightbox');
+    const img = document.getElementById('duyuruLightboxImg');
+    const titleEl = document.getElementById('duyuruLightboxTitle');
+    const rawLink = document.getElementById('duyuruLightboxRaw');
+    if (!box || !img || !src) return;
+
+    img.src = src;
+    img.alt = title;
+    titleEl.textContent = title;
+    rawLink.href = src;
+    box.classList.add('acik');
+    document.body.style.overflow = 'hidden';
+}
+
+function duyuruGorselKapat() {
+    const box = document.getElementById('duyuruLightbox');
+    if (!box || !box.classList.contains('acik')) return;
+    box.classList.remove('acik');
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') duyuruGorselKapat();
+});
+</script>
 {% endblock %}

@@ -5,50 +5,50 @@
 {% endblock %}
 
 {% block icerik %}
-
-<div class="container-fluid mt-2 mb-5 px-lg-5">
-    <div class="row mb-4 align-items-center">
-        <div class="col-md-8">
-            <h2 class="fw-bold text-primary mb-0">
-                <i class="bi bi-people-fill me-2 text-info"></i>Kullanıcı Listesi
-            </h2>
-            <p class="text-muted small mb-0">Sisteme kayıtlı tüm kullanıcıların bilgilerini buradan yönetebilirsiniz.</p>
+<div class="pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="page-heading">Kullanıcı Yönetimi</h2>
+            <p class="page-subheading">Hesapları onaylayın, aktif/pasif durumunu tek tıkla değiştirin.</p>
         </div>
-        <div class="col-md-4 text-md-end mt-3 mt-md-0">
-            <a href="{% url 'egitmen_paneli' %}" class="btn btn-outline-primary rounded-pill px-4 fw-bold shadow-sm btn-sm">
-                <i class="bi bi-arrow-left me-2"></i>Yönetim Paneli
+        <div class="d-flex gap-2">
+            <a href="{% url 'randevularim' %}" class="btn btn-outline-primary btn-sm px-3">Profilim</a>
+            <a href="{% url 'egitmen_paneli' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Yönetim Paneli
             </a>
         </div>
     </div>
 
-    <div class="row mb-4 g-3">
-        <div class="col-lg-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-info">
-                <div class="d-flex align-items-center">
-                    <div class="fs-2 text-info me-3"><i class="bi bi-people"></i></div>
-                    <div>
-                        <small class="text-muted d-block">Kayıtlı Kullanıcı</small>
-                        <h4 class="fw-bold mb-0 text-dark">{{ toplam_kullanici }}</h4>
-                    </div>
-                </div>
+    <!-- DURUM SEKMELERİ + ARAMA -->
+    <div class="card filter-card mb-4 p-3">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-6 d-flex flex-wrap gap-2">
+                <a href="{% url 'kullanici_listesi' %}{% if search_q %}?q={{ search_q }}{% endif %}"
+                   class="btn btn-sm {% if not search_durum %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    Tümü
+                </a>
+                <a href="?durum=bekleyen{% if search_q %}&q={{ search_q }}{% endif %}"
+                   class="btn btn-sm {% if search_durum == 'bekleyen' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    Onay Bekleyenler
+                    <span class="badge bg-warning text-dark ms-1">{{ bekleyen_sayisi }}</span>
+                </a>
+                <a href="?durum=aktif{% if search_q %}&q={{ search_q }}{% endif %}"
+                   class="btn btn-sm {% if search_durum == 'aktif' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    Aktif
+                    <span class="badge bg-light text-dark ms-1">{{ aktif_sayisi }}</span>
+                </a>
             </div>
-        </div>
-        <div class="col-lg-9 col-md-6">
-            <div class="card filter-section shadow-sm h-100 p-2">
-                <form method="GET" class="row g-2 align-items-center h-100">
-                    <div class="col-md-8 col-12">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-transparent border-0"><i class="bi bi-search"></i></span>
-                            <input type="text" name="q" class="form-control border-0 bg-light rounded-pill"
-                                   placeholder="İsim veya kullanıcı adı ile ara..." value="{{ request.GET.q }}">
-                        </div>
-                    </div>
-                    <div class="col-md-4 col-12 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-bold">Listele</button>
-                        {% if request.GET.q %}
-                        <a href="?" class="btn btn-light btn-sm rounded-pill border"><i class="bi bi-x"></i></a>
-                        {% endif %}
-                    </div>
+            <div class="col-lg-6">
+                <form method="GET" class="d-flex gap-2">
+                    {% if search_durum %}<input type="hidden" name="durum" value="{{ search_durum }}">{% endif %}
+                    <input type="text" name="q" class="form-control form-control-sm"
+                           placeholder="İsim, kullanıcı adı veya e-posta ara..." value="{{ search_q }}">
+                    <button type="submit" class="btn btn-primary btn-sm px-3">Ara</button>
+                    {% if search_q or search_durum %}
+                    <a href="{% url 'kullanici_listesi' %}" class="btn btn-outline-secondary btn-sm px-2" title="Sıfırla">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                    {% endif %}
                 </form>
             </div>
         </div>
@@ -63,69 +63,82 @@
                             <th class="ps-4">Kullanıcı</th>
                             <th>E-Posta</th>
                             <th>Telefon</th>
-                            <th class="text-center">Hesap Durumu</th>
-                            <th class="text-center">Hızlı İşlem</th>
+                            <th class="text-center">Durum</th>
+                            <th class="text-end pe-4">İşlem</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for profil in kullanicilar %}
                         <tr>
-                            <td data-label="Kullanıcı" class="ps-4">
-                                <div class="d-flex align-items-center">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
                                     {% if profil.resim %}
-                                        <img src="{{ profil.resim.url }}" class="user-avatar me-3 shadow-sm border">
+                                        <img src="{{ profil.resim.url }}" alt="{{ profil.user.username }}" class="rounded-2 border" style="width: 38px; height: 38px; object-fit: cover;">
                                     {% else %}
-                                        <div class="user-avatar me-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary fw-bold fs-6">
-                                            {{ profil.user.first_name|first }}{{ profil.user.last_name|first }}
+                                        <div class="pending-avatar">
+                                            {{ profil.user.first_name|default:profil.user.username|slice:":1"|upper }}
                                         </div>
                                     {% endif %}
                                     <div>
-                                        <span class="fw-bold text-dark d-block">
-                                            {% if profil.user.get_full_name %}
-                                                {{ profil.user.get_full_name }}
-                                            {% else %}
-                                                <span class="text-muted fst-italic">İsim Belirtilmemiş</span>
+                                        <div class="fw-semibold text-dark small">
+                                            {{ profil.user.get_full_name|default:profil.user.username }}
+                                            {% if profil.user.is_superuser %}
+                                            <span class="status-chip approved ms-1">Süper Admin</span>
+                                            {% elif profil.user.is_staff %}
+                                            <span class="status-chip muted ms-1">Yönetici</span>
                                             {% endif %}
-                                        </span>
-                                        <small class="text-muted text-lowercase">@{{ profil.user.username }}</small>
+                                        </div>
+                                        <div class="text-muted small">@{{ profil.user.username }}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td data-label="E-Posta">
-                                <a href="mailto:{{ profil.user.email }}" class="text-decoration-none text-primary small fw-bold">
-                                    <i class="bi bi-envelope-at me-1"></i>{{ profil.user.email }}
-                                </a>
-                            </td>
-                            <td data-label="Telefon">
-                                <span class="small text-secondary fw-semibold">
-                                    <i class="bi bi-telephone-outbound me-1"></i>{{ profil.telefon|default:"--" }}
-                                </span>
-                            </td>
-                            <td data-label="Durum" class="text-center">
-                                {% if profil.user.is_active %}
-                                    <span class="badge bg-success-subtle text-success border border-success px-3 py-1 rounded-pill small fw-bold">
-                                        <span class="status-dot bg-success"></span>Aktif
-                                    </span>
+                            <td class="small">
+                                {% if profil.user.email %}
+                                <a href="mailto:{{ profil.user.email }}" class="text-decoration-none text-primary">{{ profil.user.email }}</a>
                                 {% else %}
-                                    <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1 rounded-pill small fw-bold">
-                                        <span class="status-dot bg-danger"></span>Pasif
-                                    </span>
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted tabular-nums">{{ profil.telefon|default:"-" }}</td>
+                            <td class="text-center">
+                                {% if profil.user.is_active %}
+                                    <span class="status-chip done">Aktif</span>
+                                {% else %}
+                                    <span class="status-chip pending">Onay Bekliyor</span>
                                 {% endif %}
                                 {% if not profil.email_dogrulandi %}
-                                    <br><small class="text-warning" title="E-posta doğrulanmamış"><i class="bi bi-exclamation-triangle-fill"></i> Mail bekleniyor</small>
+                                    <div class="text-muted" style="font-size: 0.72rem;">E-posta doğrulanmamış</div>
                                 {% endif %}
                             </td>
-                            <td data-label="İşlem" class="text-center">
-                                <a href="mailto:{{ profil.user.email }}" class="btn btn-sm btn-outline-info rounded-pill px-3 shadow-sm" title="E-posta Gönder">
-                                    <i class="bi bi-send-fill"></i>
-                                </a>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    {% if profil.user.is_active %}
+                                        {% if profil.user.id != user.id and not profil.user.is_superuser or user.is_superuser and profil.user.id != user.id %}
+                                        <form method="post" action="{% url 'kullanici_durum_degistir' profil.user.id %}" onsubmit="return confirm('{{ profil.user.username }} hesabı pasife alınsın mı?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="islem" value="pasif">
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm px-3">Pasife Al</button>
+                                        </form>
+                                        {% else %}
+                                        <span class="text-muted small px-2">Kendi hesabınız</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <form method="post" action="{% url 'kullanici_durum_degistir' profil.user.id %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="islem" value="aktif">
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="btn btn-success btn-sm px-3">Onayla</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="5" class="text-center py-5">
-                                <i class="bi bi-person-exclamation display-1 text-muted opacity-25"></i>
-                                <p class="text-muted fs-5 mt-3 mb-0">Aradığınız kriterde kullanıcı bulunamadı.</p>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-2 opacity-25 d-block mb-2"></i>
+                                <p class="small mb-0">Kriterlere uygun kullanıcı bulunamadı.</p>
                             </td>
                         </tr>
                         {% endfor %}
@@ -139,11 +152,11 @@
     <nav class="mt-3 d-flex justify-content-center">
         <ul class="pagination pagination-sm mb-0">
             {% if kullanicilar.has_previous %}
-            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}sayfa={{ kullanicilar.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>
+            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if search_durum %}durum={{ search_durum }}&{% endif %}sayfa={{ kullanicilar.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>
             {% endif %}
             <li class="page-item disabled"><span class="page-link">{{ kullanicilar.number }} / {{ kullanicilar.paginator.num_pages }}</span></li>
             {% if kullanicilar.has_next %}
-            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}sayfa={{ kullanicilar.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>
+            <li class="page-item"><a class="page-link" href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if search_durum %}durum={{ search_durum }}&{% endif %}sayfa={{ kullanicilar.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>
             {% endif %}
         </ul>
     </nav>
