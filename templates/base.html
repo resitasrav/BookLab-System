@@ -240,7 +240,7 @@
 
                         <li class="nav-item">
                             <div class="dropdown nav-profile-split">
-                                <a class="nav-profile-container nav-profile-link" href="{% url 'profil_duzenle' %}" title="Profil ayarları">
+                                <a class="nav-profile-container nav-profile-link" href="{% url 'randevularim' %}" title="Profilim ve randevularım">
                                     {% if user.profil.resim %}
                                     <img src="{{ user.profil.resim.url }}" alt="" class="nav-profile-img" width="24" height="24" style="width:24px;height:24px;object-fit:cover;border-radius:6px;">
                                     {% else %}
@@ -250,6 +250,7 @@
                                 </a>
                                 <button class="nav-profile-menu-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Hesap menüsünü aç" title="Hesap menüsü"></button>
                                 <div class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <a class="dropdown-item" href="{% url 'profil_duzenle' %}"><i class="bi bi-gear me-2"></i>Profil ayarları</a>
                                     {% if user.is_staff %}<a class="dropdown-item" href="/admin/"><i class="bi bi-sliders me-2"></i>Gelişmiş yönetim</a>{% endif %}
                                     <div class="dropdown-divider"></div>
                                     <button type="button" class="dropdown-item" data-nav-reset><i class="bi bi-arrow-counterclockwise me-2"></i>Menü sıralamasını sıfırla</button>
