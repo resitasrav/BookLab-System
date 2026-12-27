@@ -5,7 +5,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}BookLab — Laboratuvar Rezervasyon Sistemi{% endblock %}</title>
+    <title>{% block title %}BookLab — Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}BookLab laboratuvar randevu ve cihaz rezervasyon sistemi. Üniversite laboratuvarlarında online lab randevu alma, cihaz müsaitlik takvimi ve teknik takip platformu.{% endblock %}">
+    <meta name="keywords" content="BookLab, laboratuvar randevu, lab randevu, cihaz rezervasyon, laboratuvar rezervasyon sistemi, online lab randevu, üniversite laboratuvar takvimi">
+    <meta name="author" content="Reşit Asrav — BookLab">
+    {% with p=request.path %}
+    {% if '/yonetim/' in p or '/randevularim/' in p or '/profil' in p or '/sifre-' in p or '/email-dogrulama/' in p %}
+    <meta name="robots" content="noindex, nofollow">
+    {% else %}
+    <meta name="robots" content="index, follow">
+    {% endif %}
+    {% endwith %}
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+
+    <!-- Open Graph / Sosyal Medya & Google Önizleme -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="tr_TR">
+    <meta property="og:site_name" content="BookLab">
+    <meta property="og:title" content="{% block og_title %}BookLab — Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Laboratuvar cihazları için online randevu alma, doluluk takvimi ve teknik takip platformu.{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="BookLab — Laboratuvar Randevu ve Cihaz Rezervasyon Sistemi">
+    <meta name="twitter:description" content="Laboratuvar ve cihaz rezervasyonu, anlık doluluk takvimi ve yönetim platformu.">
+
+    <!-- Schema.org Yapılandırılmış Veri (Google Marka & Uygulama Tanımlama) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "BookLab",
+        "alternateName": ["BookLab Sistem", "BookLab Laboratuvar Randevu Sistemi", "Lab Randevu"],
+        "url": "{{ request.scheme }}://{{ request.get_host }}/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "tr-TR",
+        "description": "Üniversite laboratuvarlarında cihaz bazlı online randevu alma, doluluk takvimi ve teknik arıza takibi sunan laboratuvar rezervasyon sistemi."
+    }
+    </script>
+
     <link rel="icon" type="image/svg+xml"
           href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2942'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%237dd3fc' font-family='sans-serif' font-size='30' font-weight='700'%3EBL%3C/text%3E%3C/svg%3E" />
 

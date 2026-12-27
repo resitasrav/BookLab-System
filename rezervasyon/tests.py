@@ -560,3 +560,34 @@ class RaporExportTestleri(TestCase):
             )
             lab.refresh_from_db()
             self.assertFalse(bool(lab.kullanim_kilavuzu))
+
+
+class SeoTestleri(TestCase):
+    """robots.txt, sitemap.xml, Google doğrulama ve SEO meta etiketleri."""
+
+    def test_robots_sitemap_ve_google_dogrulama(self):
+        r_robots = self.client.get("/robots.txt")
+        self.assertEqual(r_robots.status_code, 200)
+        self.assertIn("Sitemap:", r_robots.content.decode("utf-8"))
+        self.assertIn("Disallow: /admin/", r_robots.content.decode("utf-8"))
+
+        r_map = self.client.get("/sitemap.xml")
+        self.assertEqual(r_map.status_code, 200)
+        self.assertIn("<urlset", r_map.content.decode("utf-8"))
+
+        r_google = self.client.get("/googleb2cd96e0d1f92f64.html")
+        self.assertEqual(r_google.status_code, 200)
+        self.assertEqual(
+            r_google.content.decode("utf-8").strip(),
+            "google-site-verification: googleb2cd96e0d1f92f64.html",
+        )
+
+    def test_anasayfa_seo_meta_ve_jsonld_icerir(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode("utf-8")
+        self.assertIn('name="description"', html)
+        self.assertIn('rel="canonical"', html)
+        self.assertIn('property="og:title"', html)
+        self.assertIn('application/ld+json', html)
+        self.assertIn('content="index, follow"', html)
