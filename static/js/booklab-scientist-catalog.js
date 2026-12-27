@@ -1,8 +1,7 @@
-/* TURKCE ARAMA: mini bilim insani eglenceli kisa sozler */
+/* TURKCE ARAMA: mini bilim insani eglenceli + kisa bilim ve metalurji sozleri (44 rastgele replik) */
 window.BOOKLAB_SCIENTIST_CATALOG = [
+    /* Kısa ve eğlenceli replikler (24) */
     "Hop, buradayım!",
-    "Karıştır karıştır… menemen!",
-    "Afiyet olsun!",
     "Boom! Planlıydı!",
     "Pöf! Bir damla fazla kaçtı!",
     "Boyut değiştirdim!",
@@ -24,4 +23,26 @@ window.BOOKLAB_SCIENTIST_CATALOG = [
     "Aha! Renk değişti!",
     "Tüp ısınıyor, kaçın!",
     "Tamam, bu sefer tuttu!",
+
+    /* Öncekilerden seçme 20 kısa bilim, kuantum & metalurji bilgisi */
+    "Hall-Petch: Tane küçüldükçe çelik güçlenir!",
+    "Fe (Demir): 912°C'de BCC'den FCC'ye dönüşür.",
+    "Cr (Krom): %10,5+ eklenince paslanmaz kalkan kurar!",
+    "W (Tungsten): 3422°C ile en zor eriyen saf metal!",
+    "Ga (Galyum): 29,8°C'de elinde eriyen şakacı metal!",
+    "Os (Osmiyum): 22,59 g/cm³ ile Dünya'nın en yoğun elementi!",
+    "Au (Altın): SEM'de yalıtkan numuneye iletken zırh olur.",
+    "Zımparada her kademede numuneyi 90° döndür!",
+    "Fe-C ötektoid: %0,77 C ve 727°C'de Perlit doğar.",
+    "Martenzit aşırı serttir ama temperlenmeden kırılır!",
+    "Tane inceltme hem mukavemeti hem tokluğu artırır!",
+    "Kuantum sıçrama: Elektron araya uğramadan yörünge atlar!",
+    "Kuantum tünelleme: Elektron duvarın içinden geçebilir!",
+    "Meissner etkisi: Süperiletken mıknatısı havada tutar!",
+    "Grafen: 1 atom kalınlığında, çelikten ~200 kat güçlü!",
+    "Aerogel: %99,8 hava ama alevi altındaki çiçeğe geçirmez!",
+    "Prens Rupert Damlası: Kafası taş gibi, kuyruğu patlar!",
+    "Oobleck: Yavaş dokun sıvı, yumruk at taş gibi!",
+    "Ferrofluid: Mıknatıs görünce kirpi gibi dikenlenen sıvı!",
+    "Nitinol: Isıtınca eski şeklini hatırlayan akıllı alaşım!",
 ];

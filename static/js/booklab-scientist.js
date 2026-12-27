@@ -59,7 +59,7 @@
         try {
             const arr = JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]');
             arr.push(text);
-            const trimmed = arr.length > 18 ? arr.slice(-18) : arr;
+            const trimmed = arr.length > 36 ? arr.slice(-36) : arr;
             sessionStorage.setItem(SEEN_KEY, JSON.stringify(trimmed));
         } catch (e) {}
     }
@@ -549,7 +549,7 @@
                 spawnParticles(o.x, o.y, 28, ['#ef4444', '#f97316', '#facc15', '#ffffff', '#475569'], 82, 16, 950);
                 spawnBoomLabel(o.x, o.y, pick(['BOOM!', 'BUM!', 'PÖF!']));
                 joltElement(targetEl);
-                say(pick(['Boom! Planlıydı!', 'Pöf! Fazla kaçtı!', 'Kimse görmediyse sorun yok!', nextQuip()]), 2700);
+                say(nextQuip(), 3200);
             } else if (roll < 0.50) {
                 /* 2. BOYUTLAR ARASI KUANTUM PORTALI (Girdap + Işık Hüzmesi + Yeni Konum) */
                 const fromX = currentX + 32;
@@ -564,7 +564,7 @@
                     if (!actorEl || mode !== 'free') return;
                     spawnQuantumBeam(fromX, fromY, dest.x + 32, dest.y + 46);
                     portalArriveAt(dest, 'HOP!');
-                    say(pick(['Boyut değiştirdim!', 'Hop, buradayım!', 'Kuantum sıçrama!', nextQuip()]), 2700);
+                    say(nextQuip(), 3200);
                 }, 380);
             } else if (roll < 0.66) {
                 /* 3. MENEMEN / SICAK KARIŞIM DENEYİ */
@@ -573,14 +573,14 @@
                 spawnSmokePuffs(o.x, o.y - 10, 6);
                 spawnParticles(o.x, o.y - 4, 22, ['#ef4444', '#facc15', '#22c55e', '#f97316'], 58, -32, 950);
                 spawnBoomLabel(o.x, o.y, 'AFİYET!', 'menemen');
-                say(pick(['Karıştır karıştır… menemen!', 'Afiyet olsun!', 'Sıcak sıcak deney!']), 2700);
+                say(nextQuip(), 3200);
             } else if (roll < 0.80) {
                 /* 4. PARLAK KÖPÜK PARTİSİ */
                 setState('idle');
                 spawnGlossyBubbles(o.x, o.y - 8, 18, 'rgba(34, 211, 238, 0.3)');
                 spawnParticles(o.x, o.y - 6, 14, [nextColor, '#67e8f9', '#a7f3d0', '#ffffff'], 48, -58, 1100);
                 spawnBoomLabel(o.x, o.y, 'KÖPÜK!', 'bubble');
-                say(pick(['Köpük partisi!', 'Fokur fokur!', nextQuip()]), 2600);
+                say(nextQuip(), 3200);
             } else if (roll < 0.92) {
                 /* 5. ELEKTRİK / PLAZMA ŞOKU (Şimşek SVG + Şok Dalgası) */
                 setState('shocked');
@@ -589,7 +589,7 @@
                 spawnParticles(o.x, o.y, 24, ['#38bdf8', '#a855f7', '#fef08a', '#ffffff'], 72, -8, 780);
                 spawnBoomLabel(o.x, o.y, pick(['ZAP!', 'CIZZ!']), 'quantum');
                 joltElement(targetEl);
-                say(pick(['Cızz! Saçlarım dikildi!', 'Statik %100!', nextQuip()]), 2600);
+                say(nextQuip(), 3200);
             } else {
                 /* 6. MİNİ ROKET / YERÇEKİMİ KAYBI */
                 const dest = pickRandomTarget();
@@ -598,7 +598,7 @@
                 spawnParticles(currentX + 32, currentY + 68, 18, ['#f97316', '#facc15', '#ef4444', '#ffffff'], 42, 38, 750);
                 spawnSmokePuffs(currentX + 32, currentY + 68, 5);
                 setPosition(dest.x, dest.y, false);
-                say(pick(['Uçuşa geçtik!', 'Yerçekimi kapandı!', nextQuip()]), 2700);
+                say(nextQuip(), 3200);
             }
 
             setTimeout(() => {
@@ -695,7 +695,7 @@
                 mountStage(startDest);
                 busy = true;
                 portalArriveAt(startDest, announce ? 'HOP!' : 'KUANTUM!');
-                say(announce ? 'Serbest kaldım! Hop!' : pick(['Hop, geldim!', 'Boyut atladım!', 'Kuantum sıçrama!']), 2200);
+                say(nextQuip(), 2600);
                 setTimeout(() => {
                     if (mode !== 'free' || !actorEl) { busy = false; return; }
                     const nextTarget = pickRandomTarget();
